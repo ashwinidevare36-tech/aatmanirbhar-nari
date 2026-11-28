@@ -1,0 +1,241 @@
+
+/* =========================
+   LOGIN AND REGISTER DESIGN
+========================= */
+
+.auth-page {
+  min-height: 100vh;
+  background: linear-gradient(120deg, #fff0f2, #fff8ed);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 30px 15px;
+}
+
+.auth-card {
+  background: white;
+  width: 100%;
+  max-width: 450px;
+  padding: 35px;
+  border-radius: 18px;
+  box-shadow: 0 8px 30px #00000015;
+}
+
+.auth-card h2 {
+  color: #c62850;
+  text-align: center;
+  font-weight: 800;
+}
+
+.auth-card h3 {
+  margin-top: 25px;
+  font-weight: 700;
+}
+
+.auth-card p {
+  color: #777;
+}
+
+.auth-card label {
+  display: block;
+  font-weight: 600;
+  margin-top: 15px;
+  margin-bottom: 6px;
+}
+
+.auth-card input,
+.auth-card select {
+  width: 100%;
+  padding: 12px;
+  border: 1px solid #ddd;
+  border-radius: 8px;
+}
+
+.auth-btn {
+  width: 100%;
+  background: #c62850;
+  color: white;
+  border: none;
+  border-radius: 8px;
+  padding: 13px;
+  margin-top: 25px;
+  font-weight: 700;
+}
+
+.auth-bottom {
+  text-align: center;
+  margin-top: 20px;
+}
+
+.auth-bottom a,
+.back-home {
+  color: #c62850;
+  font-weight: 600;
+  text-decoration: none;
+}
+
+.back-home {
+  display: block;
+  text-align: center;
+  margin-top: 15px;
+}
+
+/* =========================
+   LEARNING PAGE DESIGN
+========================= */
+
+.learning-page {
+  min-height: 100vh;
+  background: #fff8f8;
+  padding: 50px 0;
+}
+
+.learning-heading {
+  color: #c62850;
+  font-size: 38px;
+  font-weight: 800;
+}
+
+.learning-subtitle {
+  color: #666;
+  font-size: 17px;
+  margin-top: 12px;
+}
+
+.learning-card {
+  background: #fff;
+  border-radius: 18px;
+  padding: 30px;
+  height: 100%;
+  transition: all 0.3s ease;
+  border: 1px solid #f3d5dc;
+  box-shadow: 0 4px 15px #00000008;
+}
+
+.learning-card:hover {
+  transform: translateY(-8px);
+  box-shadow: 0 10px 28px #00000015;
+  border-color: #c62850;
+}
+
+.learning-icon {
+  font-size: 48px;
+  margin-bottom: 15px;
+}
+
+.learning-title {
+  color: #c8234a;
+  font-weight: 700;
+}
+
+.learning-description {
+  color: #666;
+  line-height: 1.7;
+}
+
+.learning-details-page {
+  min-height: 100vh;
+  background: #fff8f8;
+  padding: 50px 0;
+}
+
+.learning-details-heading {
+  color: #c62850;
+  font-weight: 800;
+  font-size: 36px;
+}
+
+.learning-info-card {
+  background: #fff;
+  padding: 30px;
+  border-radius: 15px;
+  border: 1px solid #f3d5dc;
+  box-shadow: 0 4px 15px #00000008;
+  margin-bottom: 25px;
+}
+
+.learning-info-card h3 {
+  color: #c62850;
+  font-weight: 700;
+  margin-bottom: 20px;
+}
+
+.learning-info-card li {
+  color: #444;
+  line-height: 1.8;
+}
+
+.learning-back-btn {
+  background: #c62850;
+  color: white;
+  padding: 12px 28px;
+  border-radius: 8px;
+  text-decoration: none;
+  display: inline-block;
+}
+
+.learning-back-btn:hover {
+  background: #a51e40;
+  color: white;
+}
+
+/* =========================
+   MOBILE RESPONSIVE DESIGN
+========================= */
+
+@media (max-width: 768px) {
+  .learning-heading {
+    font-size: 28px;
+  }
+
+  .learning-details-heading {
+    font-size: 27px;
+  }
+
+  .learning-card {
+    padding: 22px;
+  }
+
+  .learning-info-card {
+    padding: 20px;
+  }
+
+.learning-home-section {
+  background: linear-gradient(120deg, #fff0f2, #fff8ed);
+}
+
+.learning-home-section .section-title {
+  color: #c62850;
+  font-weight: 800;
+  margin-top: 12px;
+}
+
+.learning-home-section .mission-text {
+  max-width: 650px;
+  color: #666;
+  line-height: 1.8;
+}
+@media print {
+  body * {
+    visibility: hidden;
+  }
+
+  #admin-report-section,
+  #admin-report-section * {
+    visibility: visible;
+  }
+
+  #admin-report-section {
+    position: absolute;
+    left: 0;
+    top: 0;
+    width: 100%;
+    margin: 0 !important;
+    box-shadow: none !important;
+  }
+
+  #admin-report-section .no-print {
+    display: none !important;
+  }
+}
+}
