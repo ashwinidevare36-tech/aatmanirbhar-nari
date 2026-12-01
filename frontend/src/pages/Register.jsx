@@ -29,7 +29,7 @@ function Register() {
 
     try {+-396301
       const response = await fetch(
-        'http://localhost:5000/api/auth/register',
+        'https://aatmanirbhar-nari-ia34.onrender.com/api/auth/register',
         {
           method: 'POST',
           headers: {

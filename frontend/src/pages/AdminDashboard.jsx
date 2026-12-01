@@ -27,7 +27,7 @@ function AdminDashboard() {
   const fetchBusinesses = async () => {
     try {
       const response = await fetch(
-        'http://localhost:5000/api/business/admin/all',
+        'https://aatmanirbhar-nari-ia34.onrender.com/api/business/admin/all',
         {
           headers: {
             Authorization: `Bearer ${token}`
@@ -53,7 +53,7 @@ function AdminDashboard() {
   const fetchProducts = async () => {
     try {
       const response = await fetch(
-        'http://localhost:5000/api/product/admin/all',
+        'https://aatmanirbhar-nari-ia34.onrender.com/api/product/admin/all',
         {
           headers: {
             Authorization: `Bearer ${token}`
@@ -79,7 +79,7 @@ function AdminDashboard() {
   const fetchUsers = async () => {
     try {
       const response = await fetch(
-        'http://localhost:5000/api/admin/users',
+        'https://aatmanirbhar-nari-ia34.onrender.com/api/admin/users',
         {
           headers: {
             Authorization: `Bearer ${token}`
@@ -119,7 +119,7 @@ function AdminDashboard() {
       setMessage('');
 
       const response = await fetch(
-        `http://localhost:5000/api/business/admin/${id}/status`,
+        `https://aatmanirbhar-nari-ia34.onrender.com/api/business/admin/${id}/status`,
         {
           method: 'PATCH',
           headers: {
@@ -155,7 +155,7 @@ function AdminDashboard() {
       setMessage('');
 
       const response = await fetch(
-        `http://localhost:5000/api/product/admin/${id}`,
+        `https://aatmanirbhar-nari-ia34.onrender.com/api/product/admin/${id}`,
         {
           method: 'DELETE',
           headers: {
@@ -194,7 +194,7 @@ function AdminDashboard() {
       setMessage('');
 
       const response = await fetch(
-        `http://localhost:5000/api/admin/users/${id}`,
+        `https://aatmanirbhar-nari-ia34.onrender.com/api/admin/users/${id}`,
         {
           method: 'DELETE',
           headers: {

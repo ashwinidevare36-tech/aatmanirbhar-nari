@@ -179,9 +179,26 @@
   color: white;
 }
 
+
 /* =========================
    MOBILE RESPONSIVE DESIGN
 ========================= */
+
+.learning-home-section {
+  background: linear-gradient(120deg, #fff0f2, #fff8ed);
+}
+
+.learning-home-section .section-title {
+  color: #c62850;
+  font-weight: 800;
+  margin-top: 12px;
+}
+
+.learning-home-section .mission-text {
+  max-width: 650px;
+  color: #666;
+  line-height: 1.8;
+}
 
 @media (max-width: 768px) {
   .learning-heading {
@@ -199,22 +216,12 @@
   .learning-info-card {
     padding: 20px;
   }
-
-.learning-home-section {
-  background: linear-gradient(120deg, #fff0f2, #fff8ed);
 }
 
-.learning-home-section .section-title {
-  color: #c62850;
-  font-weight: 800;
-  margin-top: 12px;
-}
+/* =========================
+   PRINT DESIGN
+========================= */
 
-.learning-home-section .mission-text {
-  max-width: 650px;
-  color: #666;
-  line-height: 1.8;
-}
 @media print {
   body * {
     visibility: hidden;
@@ -237,5 +244,4 @@
   #admin-report-section .no-print {
     display: none !important;
   }
-}
 }

@@ -13,7 +13,7 @@ function CustomerMyInquiries() {
         const token = localStorage.getItem('token');
 
         const response = await fetch(
-          'http://localhost:5000/api/inquiry/my-inquiries',
+          'https://aatmanirbhar-nari-ia34.onrender.com/api/inquiry/my-inquiries',
           {
             headers: {
               Authorization: `Bearer ${token}`

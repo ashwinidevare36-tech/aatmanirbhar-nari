@@ -16,8 +16,8 @@ function CustomerDashboard() {
     const fetchData = async () => {
       try {
         const [businessResponse, productResponse] = await Promise.all([
-          fetch('http://localhost:5000/api/business/approved'),
-          fetch('http://localhost:5000/api/product/all')
+          fetch('https://aatmanirbhar-nari-ia34.onrender.com/api/business/approved'),
+          fetch('https://aatmanirbhar-nari-ia34.onrender.com/api/product/all')
         ]);
 
         const businessData = await businessResponse.json();

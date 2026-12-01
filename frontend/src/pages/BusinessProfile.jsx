@@ -30,7 +30,7 @@ function BusinessProfile() {
 
       try {
         const response = await fetch(
-          'http://localhost:5000/api/business/my-business',
+          'https://aatmanirbhar-nari-ia34.onrender.com/api/business/my-business',
           {
             headers: {
               Authorization: `Bearer ${token}`
@@ -90,7 +90,7 @@ function BusinessProfile() {
 
     try {
       const response = await fetch(
-        'http://localhost:5000/api/business',
+        'https://aatmanirbhar-nari-ia34.onrender.com/api/business',
         {
           method: 'POST',
           headers: {

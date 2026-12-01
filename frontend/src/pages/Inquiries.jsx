@@ -22,7 +22,7 @@ function Inquiries() {
 
     try {
       const response = await fetch(
-        'http://localhost:5000/api/inquiry/received',
+        'https://aatmanirbhar-nari-ia34.onrender.com/api/inquiry/received',
         {
           headers: {
             Authorization: `Bearer ${token}`
@@ -61,7 +61,7 @@ function Inquiries() {
 
     try {
       const response = await fetch(
-        `http://localhost:5000/api/inquiry/${id}/reply`,
+        `https://aatmanirbhar-nari-ia34.onrender.com/api/inquiry/${id}/reply`,
         {
           method: 'PATCH',
           headers: {

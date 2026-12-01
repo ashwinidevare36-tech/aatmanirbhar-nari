@@ -22,7 +22,7 @@ function MyProducts() {
   const fetchProducts = async () => {
     try {
       const response = await fetch(
-        'http://localhost:5000/api/product/my-products',
+        'https://aatmanirbhar-nari-ia34.onrender.com/api/product/my-products',
         {
           headers: { Authorization: `Bearer ${token}` }
         }
@@ -78,8 +78,8 @@ function MyProducts() {
 
       const response = await fetch(
         isEditing
-          ? `http://localhost:5000/api/product/${editingId}`
-          : 'http://localhost:5000/api/product',
+          ? `https://aatmanirbhar-nari-ia34.onrender.com/api/product/${editingId}`
+          : 'https://aatmanirbhar-nari-ia34.onrender.com/api/product',
         {
           method: isEditing ? 'PUT' : 'POST',
           headers: {
@@ -127,7 +127,7 @@ function MyProducts() {
 
     try {
       const response = await fetch(
-        `http://localhost:5000/api/product/${id}`,
+        `https://aatmanirbhar-nari-ia34.onrender.com/api/product/${id}`,
         {
           method: 'DELETE',
           headers: { Authorization: `Bearer ${token}` }
