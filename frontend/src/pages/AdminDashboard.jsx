@@ -17,6 +17,7 @@ function AdminDashboard() {
   const [search, setSearch] = useState('');
   const [statusFilter, setStatusFilter] = useState('All');
   const [roleFilter, setRoleFilter] = useState('All');
+  const [updatingId, setUpdatingId] = useState(null);
 
   const token = localStorage.getItem('token');
 
@@ -25,6 +26,7 @@ function AdminDashboard() {
     Authorization: `Bearer ${token}`
   };
 
+  // READ SERVER RESPONSE
   const readResponse = async (response) => {
     const text = await response.text();
     let data = {};
@@ -32,16 +34,19 @@ function AdminDashboard() {
     try {
       data = text ? JSON.parse(text) : {};
     } catch {
-      throw new Error('Server response is not valid. Please try again.');
+      throw new Error('Invalid server response. Please try again.');
     }
 
     if (!response.ok) {
-      throw new Error(data.message || data.error || 'Something went wrong.');
+      throw new Error(
+        data.message || data.error || 'Something went wrong.'
+      );
     }
 
     return data;
   };
 
+  // LOAD ADMIN DASHBOARD
   const loadDashboard = async () => {
     if (!token) {
       navigate('/login');
@@ -88,6 +93,7 @@ function AdminDashboard() {
           ? userData
           : userData.users || []
       );
+
     } catch (error) {
       setMessage(error.message || 'Unable to load dashboard data.');
     } finally {
@@ -99,20 +105,34 @@ function AdminDashboard() {
     loadDashboard();
   }, []);
 
+  // LOGOUT
   const logout = () => {
     localStorage.removeItem('token');
     localStorage.removeItem('user');
     navigate('/login');
   };
 
+  // APPROVE / REJECT / RESET BUSINESS STATUS
   const updateBusinessStatus = async (id, approvalStatus) => {
+    const validStatuses = ['Pending', 'Approved', 'Rejected'];
+
+    if (!validStatuses.includes(approvalStatus)) {
+      setMessage('Invalid status selected.');
+      return;
+    }
+
     const action = approvalStatus.toLowerCase();
 
     if (
       !window.confirm(
         `Are you sure you want to ${action} this business?`
       )
-    ) return;
+    ) {
+      return;
+    }
+
+    setUpdatingId(id);
+    setMessage('');
 
     try {
       const response = await fetch(
@@ -120,18 +140,43 @@ function AdminDashboard() {
         {
           method: 'PATCH',
           headers: authHeaders,
-          body: JSON.stringify({ approvalStatus })
+          body: JSON.stringify({
+            status: approvalStatus,
+            approvalStatus: approvalStatus
+          })
         }
       );
 
-      await readResponse(response);
-      setMessage(`Business ${action}ed successfully.`);
-      await loadDashboard();
+      const data = await readResponse(response);
+
+      if (!data.success && !data.business) {
+        throw new Error(data.message || 'Status update failed.');
+      }
+
+      setBusinesses((previous) =>
+        previous.map((business) =>
+          business._id === id
+            ? {
+                ...business,
+                approvalStatus:
+                  data.business?.approvalStatus || approvalStatus
+              }
+            : business
+        )
+      );
+
+      setMessage(
+        data.message || `Business ${action} successfully.`
+      );
+
     } catch (error) {
-      setMessage(error.message);
+      setMessage(error.message || 'Unable to update business status.');
+    } finally {
+      setUpdatingId(null);
     }
   };
 
+  // DELETE PRODUCT
   const deleteProduct = async (id) => {
     if (!window.confirm('Are you sure you want to delete this product?')) {
       return;
@@ -147,21 +192,27 @@ function AdminDashboard() {
       );
 
       await readResponse(response);
+
       setProducts((previous) =>
         previous.filter((product) => product._id !== id)
       );
+
       setMessage('Product deleted successfully.');
+
     } catch (error) {
       setMessage(error.message);
     }
   };
 
+  // DELETE USER
   const deleteUser = async (id) => {
     if (
       !window.confirm(
         'Are you sure you want to delete this user? This action cannot be undone.'
       )
-    ) return;
+    ) {
+      return;
+    }
 
     try {
       const response = await fetch(
@@ -173,15 +224,19 @@ function AdminDashboard() {
       );
 
       await readResponse(response);
+
       setUsers((previous) =>
         previous.filter((user) => user._id !== id)
       );
+
       setMessage('User deleted successfully.');
+
     } catch (error) {
       setMessage(error.message);
     }
   };
 
+  // FILTER BUSINESSES
   const filteredBusinesses = useMemo(() => {
     return businesses.filter((business) => {
       const text = [
@@ -192,6 +247,7 @@ function AdminDashboard() {
       ].join(' ').toLowerCase();
 
       const matchesSearch = text.includes(search.toLowerCase());
+
       const matchesStatus =
         statusFilter === 'All' ||
         (business.approvalStatus || 'Pending') === statusFilter;
@@ -200,6 +256,7 @@ function AdminDashboard() {
     });
   }, [businesses, search, statusFilter]);
 
+  // FILTER PRODUCTS
   const filteredProducts = useMemo(() => {
     return products.filter((product) => {
       const text = [
@@ -212,6 +269,7 @@ function AdminDashboard() {
     });
   }, [products, search]);
 
+  // FILTER USERS
   const filteredUsers = useMemo(() => {
     return users.filter((user) => {
       const text = [
@@ -222,6 +280,7 @@ function AdminDashboard() {
       ].join(' ').toLowerCase();
 
       const matchesSearch = text.includes(search.toLowerCase());
+
       const matchesRole =
         roleFilter === 'All' || user.role === roleFilter;
 
@@ -229,6 +288,7 @@ function AdminDashboard() {
     });
   }, [users, search, roleFilter]);
 
+  // DOWNLOAD BUSINESS CSV
   const downloadCSV = () => {
     const rows = [
       ['Business Name', 'Owner', 'Category', 'Phone', 'Address', 'Status'],
@@ -256,32 +316,46 @@ function AdminDashboard() {
 
     const url = URL.createObjectURL(blob);
     const link = document.createElement('a');
+
     link.href = url;
     link.download = 'aatmanirbhar-nari-business-report.csv';
     link.click();
+
     URL.revokeObjectURL(url);
   };
 
+  // PRINT REPORT
   const printReport = () => {
     window.print();
   };
 
+  // GET PRODUCT OWNER
   const getOwnerName = (product) => {
     if (product.owner && typeof product.owner === 'object') {
-      return product.owner.fullName || product.owner.name || 'Business Owner';
+      return (
+        product.owner.fullName ||
+        product.owner.name ||
+        'Business Owner'
+      );
     }
+
     return 'Business Owner';
   };
 
+  // STATUS CSS
   const getStatusClass = (status) => {
     const value = (status || 'Pending').toLowerCase();
+
     if (value === 'approved') return 'admin-status-approved';
     if (value === 'rejected') return 'admin-status-rejected';
+
     return 'admin-status-pending';
   };
 
   return (
     <div className="admin-dashboard-page">
+
+      {/* TOP NAVBAR */}
       <header className="admin-topbar">
         <div className="admin-brand">
           <div className="admin-brand-icon">✿</div>
@@ -292,27 +366,46 @@ function AdminDashboard() {
         </div>
 
         <div className="admin-top-actions">
-          <button className="admin-refresh-btn" onClick={loadDashboard}>
+          <button
+            className="admin-refresh-btn"
+            onClick={loadDashboard}
+            disabled={loading}
+          >
             ↻ Refresh
           </button>
-          <button className="admin-logout-btn" onClick={logout}>
+
+          <button
+            className="admin-logout-btn"
+            onClick={logout}
+          >
             Logout ↗
           </button>
         </div>
       </header>
 
+      {/* HERO SECTION */}
       <section className="admin-hero">
         <div className="admin-hero-content">
-          <span className="admin-eyebrow">✦ ADMINISTRATOR PANEL</span>
+          <span className="admin-eyebrow">
+            ✦ ADMINISTRATOR PANEL
+          </span>
+
           <h1>Welcome, Admin!</h1>
+
           <p>
             Manage businesses, products and members from one
             beautiful workspace.
           </p>
 
           <div className="admin-hero-actions">
-            <button onClick={downloadCSV}>↓ Download Business Report</button>
-            <button className="admin-print-btn" onClick={printReport}>
+            <button onClick={downloadCSV}>
+              ↓ Download Business Report
+            </button>
+
+            <button
+              className="admin-print-btn"
+              onClick={printReport}
+            >
               Print / Save PDF
             </button>
           </div>
@@ -326,14 +419,21 @@ function AdminDashboard() {
       </section>
 
       <main className="admin-main">
+
+        {/* MESSAGE */}
         {message && (
           <div className="admin-message">
             <span>{message}</span>
-            <button onClick={() => setMessage('')}>×</button>
+
+            <button onClick={() => setMessage('')}>
+              ×
+            </button>
           </div>
         )}
 
+        {/* STATISTICS */}
         <div className="admin-stats-grid">
+
           <div className="admin-stat-card">
             <div className="admin-stat-icon purple">▣</div>
             <div>
@@ -366,25 +466,39 @@ function AdminDashboard() {
             <div>
               <span>Approved Businesses</span>
               <h2>
-                {businesses.filter(
-                  (business) => business.approvalStatus === 'Approved'
-                ).length}
+                {
+                  businesses.filter(
+                    (business) =>
+                      business.approvalStatus === 'Approved'
+                  ).length
+                }
               </h2>
               <small>Ready for customers</small>
             </div>
           </div>
+
         </div>
 
+        {/* MANAGEMENT WORKSPACE */}
         <section className="admin-workspace">
+
           <div className="admin-workspace-heading">
             <div>
-              <span className="admin-section-tag">MANAGE YOUR PORTAL</span>
+              <span className="admin-section-tag">
+                MANAGE YOUR PORTAL
+              </span>
+
               <h2>Management Workspace</h2>
-              <p>Review and manage all portal activities.</p>
+
+              <p>
+                Review and manage all portal activities.
+              </p>
             </div>
           </div>
 
+          {/* TABS */}
           <div className="admin-tabs">
+
             <button
               className={activeTab === 'businesses' ? 'active' : ''}
               onClick={() => {
@@ -414,11 +528,15 @@ function AdminDashboard() {
             >
               ♙ Users ({users.length})
             </button>
+
           </div>
 
+          {/* SEARCH AND FILTERS */}
           <div className="admin-filter-row">
+
             <div className="admin-search">
               <span>⌕</span>
+
               <input
                 type="text"
                 placeholder={
@@ -456,8 +574,10 @@ function AdminDashboard() {
                 <option value="admin">Admin</option>
               </select>
             )}
+
           </div>
 
+          {/* LOADING */}
           {loading ? (
             <div className="admin-loading">
               <div className="admin-loader"></div>
@@ -465,22 +585,39 @@ function AdminDashboard() {
             </div>
           ) : (
             <>
+
+              {/* BUSINESSES TAB */}
               {activeTab === 'businesses' && (
                 <div className="admin-record-list">
+
                   {filteredBusinesses.length === 0 ? (
                     <div className="admin-empty">
                       <span>♧</span>
                       <h3>No businesses found</h3>
-                      <p>Try changing your search or status filter.</p>
+                      <p>
+                        Try changing your search or status filter.
+                      </p>
                     </div>
                   ) : (
                     filteredBusinesses.map((business) => (
-                      <article className="admin-record-card" key={business._id}>
+                      <article
+                        className="admin-record-card"
+                        key={business._id}
+                      >
                         <div className="admin-record-icon">✿</div>
+
                         <div className="admin-record-content">
+
                           <div className="admin-record-title-row">
-                            <h3>{business.businessName || 'Unnamed Business'}</h3>
-                            <span className={getStatusClass(business.approvalStatus)}>
+                            <h3>
+                              {business.businessName || 'Unnamed Business'}
+                            </h3>
+
+                            <span
+                              className={getStatusClass(
+                                business.approvalStatus
+                              )}
+                            >
                               {business.approvalStatus || 'Pending'}
                             </span>
                           </div>
@@ -490,9 +627,17 @@ function AdminDashboard() {
                           </p>
 
                           <div className="admin-record-meta">
-                            <span>▣ {business.category || 'Other'}</span>
-                            <span>☎ {business.phone || 'No phone'}</span>
-                            <span>⌖ {business.address || 'No address'}</span>
+                            <span>
+                              ▣ {business.category || 'Other'}
+                            </span>
+
+                            <span>
+                              ☎ {business.phone || 'No phone'}
+                            </span>
+
+                            <span>
+                              ⌖ {business.address || 'No address'}
+                            </span>
                           </div>
 
                           {business.description && (
@@ -502,19 +647,30 @@ function AdminDashboard() {
                           )}
 
                           <div className="admin-record-actions">
+
                             <button
                               className="admin-approve-btn"
+                              disabled={updatingId === business._id}
                               onClick={() =>
-                                updateBusinessStatus(business._id, 'Approved')
+                                updateBusinessStatus(
+                                  business._id,
+                                  'Approved'
+                                )
                               }
                             >
-                              ✓ Approve
+                              {updatingId === business._id
+                                ? 'Updating...'
+                                : '✓ Approve'}
                             </button>
 
                             <button
                               className="admin-reject-btn"
+                              disabled={updatingId === business._id}
                               onClick={() =>
-                                updateBusinessStatus(business._id, 'Rejected')
+                                updateBusinessStatus(
+                                  business._id,
+                                  'Rejected'
+                                )
                               }
                             >
                               ✕ Reject
@@ -522,35 +678,55 @@ function AdminDashboard() {
 
                             <button
                               className="admin-pending-btn"
+                              disabled={updatingId === business._id}
                               onClick={() =>
-                                updateBusinessStatus(business._id, 'Pending')
+                                updateBusinessStatus(
+                                  business._id,
+                                  'Pending'
+                                )
                               }
                             >
                               ↻ Reset Pending
                             </button>
+
                           </div>
                         </div>
                       </article>
                     ))
                   )}
+
                 </div>
               )}
 
+              {/* PRODUCTS TAB */}
               {activeTab === 'products' && (
                 <div className="admin-record-list">
+
                   {filteredProducts.length === 0 ? (
                     <div className="admin-empty">
                       <span>◇</span>
                       <h3>No products found</h3>
-                      <p>Products added by entrepreneurs will appear here.</p>
+                      <p>
+                        Products added by entrepreneurs will appear here.
+                      </p>
                     </div>
                   ) : (
                     filteredProducts.map((product) => (
-                      <article className="admin-record-card" key={product._id}>
-                        <div className="admin-record-icon product-icon">◇</div>
+                      <article
+                        className="admin-record-card"
+                        key={product._id}
+                      >
+                        <div className="admin-record-icon product-icon">
+                          ◇
+                        </div>
+
                         <div className="admin-record-content">
+
                           <div className="admin-record-title-row">
-                            <h3>{product.name || 'Unnamed Product'}</h3>
+                            <h3>
+                              {product.name || 'Unnamed Product'}
+                            </h3>
+
                             <strong className="admin-product-price">
                               ₹{product.price ?? 0}
                             </strong>
@@ -561,7 +737,9 @@ function AdminDashboard() {
                           </p>
 
                           <div className="admin-record-meta">
-                            <span>▣ {product.category || 'Other'}</span>
+                            <span>
+                              ▣ {product.category || 'Other'}
+                            </span>
                           </div>
 
                           {product.description && (
@@ -578,36 +756,57 @@ function AdminDashboard() {
                               ♲ Delete Product
                             </button>
                           </div>
+
                         </div>
                       </article>
                     ))
                   )}
+
                 </div>
               )}
 
+              {/* USERS TAB */}
               {activeTab === 'users' && (
                 <div className="admin-record-list">
+
                   {filteredUsers.length === 0 ? (
                     <div className="admin-empty">
                       <span>♙</span>
                       <h3>No users found</h3>
-                      <p>Try changing your search or role filter.</p>
+                      <p>
+                        Try changing your search or role filter.
+                      </p>
                     </div>
                   ) : (
                     filteredUsers.map((user) => (
-                      <article className="admin-record-card" key={user._id}>
-                        <div className="admin-record-icon user-icon">♙</div>
+                      <article
+                        className="admin-record-card"
+                        key={user._id}
+                      >
+                        <div className="admin-record-icon user-icon">
+                          ♙
+                        </div>
+
                         <div className="admin-record-content">
+
                           <div className="admin-record-title-row">
-                            <h3>{user.fullName || 'Unnamed User'}</h3>
+                            <h3>
+                              {user.fullName || 'Unnamed User'}
+                            </h3>
+
                             <span className="admin-user-role">
                               {user.role || 'user'}
                             </span>
                           </div>
 
                           <div className="admin-record-meta">
-                            <span>✉ {user.email || 'No email'}</span>
-                            <span>☎ {user.phone || 'No phone'}</span>
+                            <span>
+                              ✉ {user.email || 'No email'}
+                            </span>
+
+                            <span>
+                              ☎ {user.phone || 'No phone'}
+                            </span>
                           </div>
 
                           <div className="admin-record-actions">
@@ -620,14 +819,18 @@ function AdminDashboard() {
                               </button>
                             )}
                           </div>
+
                         </div>
                       </article>
                     ))
                   )}
+
                 </div>
               )}
+
             </>
           )}
+
         </section>
 
         <div className="admin-bottom-note">
@@ -636,11 +839,13 @@ function AdminDashboard() {
             Empowering women entrepreneurs, one business at a time.
           </p>
         </div>
+
       </main>
 
       <footer className="admin-footer">
         © 2026 Aatmanirbhar Nari · Admin Dashboard
       </footer>
+
     </div>
   );
 }
