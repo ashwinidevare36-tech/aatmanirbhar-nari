@@ -13,109 +13,168 @@ function Dashboard() {
     navigate('/login');
   };
 
+  const dashboardItems = [
+    {
+      icon: '🏪',
+      title: 'My Business',
+      description: 'Create and manage your business profile.',
+      link: '/business-profile',
+      button: 'Manage Business'
+    },
+    {
+      icon: '🛍️',
+      title: 'My Products',
+      description: 'Add, edit and manage your products.',
+      link: '/my-products',
+      button: 'Manage Products'
+    },
+    {
+      icon: '💌',
+      title: 'Customer Inquiries',
+      description: 'View customer messages and send replies.',
+      link: '/inquiries',
+      button: 'View Inquiries'
+    },
+    {
+      icon: '📦',
+      title: 'Orders',
+      description: 'Order management feature is coming soon.',
+      link: null,
+      button: 'Coming Soon'
+    }
+  ];
+
   return (
-    <div className="container py-5">
+    <div className="entrepreneur-dashboard">
 
       {/* HEADER */}
-      <div className="d-flex justify-content-between align-items-center flex-wrap mb-5">
-        <div>
-          <h2>Aatmanirbhar Nari 🌸</h2>
-          <h3>Welcome, {user.fullName || 'Entrepreneur'}! 👋</h3>
-          <p>Manage your home business from one place.</p>
-        </div>
+      <header className="dashboard-header">
+        <Link to="/" className="dashboard-brand">
+          🌸 Aatmanirbhar Nari
+        </Link>
 
         <button
-          className="btn btn-danger"
+          className="dashboard-logout"
           onClick={handleLogout}
         >
-          Logout
+          Logout ↗
         </button>
-      </div>
+      </header>
 
-      {/* DASHBOARD OPTIONS */}
-      <div className="row g-4">
+      {/* HERO */}
+      <section className="dashboard-hero">
+        <div className="dashboard-hero-content">
+          <span className="dashboard-tag">
+            ENTREPRENEUR DASHBOARD
+          </span>
 
-        {/* BUSINESS PROFILE */}
-        <div className="col-md-6 col-lg-3">
-          <div className="card p-4 h-100 shadow-sm">
-            <h5>🏪 My Business</h5>
-            <p>Create and manage your business profile.</p>
+          <h1>
+            Welcome Back,
+            <span> {user.fullName || 'Entrepreneur'}!</span>
+          </h1>
 
-            <Link
-              to="/business-profile"
-              className="btn btn-success mt-auto"
-            >
-              Manage Profile
-            </Link>
+          <p>
+            Your business journey continues here.
+            Manage your business, showcase your products
+            and connect with your customers.
+          </p>
+
+          <Link
+            to="/business-profile"
+            className="dashboard-primary-btn"
+          >
+            Manage My Business →
+          </Link>
+        </div>
+
+        <div className="dashboard-hero-art">
+          <div className="dashboard-art-circle">
+            🌷
+          </div>
+          <span className="dashboard-art-star">✦</span>
+          <span className="dashboard-art-heart">♡</span>
+        </div>
+      </section>
+
+      {/* MAIN CONTENT */}
+      <main className="dashboard-main">
+
+        <div className="dashboard-section-heading">
+          <div>
+            <span>YOUR WORKSPACE</span>
+            <h2>Manage Your Business</h2>
+            <p>Everything you need to grow your business in one place.</p>
           </div>
         </div>
 
-        {/* PRODUCTS */}
-        <div className="col-md-6 col-lg-3">
-          <div className="card p-4 h-100 shadow-sm">
-            <h5>🛍️ My Products & Services</h5>
-            <p>Add and manage your products or services.</p>
+        <div className="dashboard-grid">
+          {dashboardItems.map((item, index) => (
+            <div className="dashboard-feature-card" key={item.title}>
 
-            <Link
-              to="/my-products"
-              className="btn btn-success mt-auto"
-            >
-              View Products
-            </Link>
-          </div>
+              <div className="dashboard-card-top">
+                <div className="dashboard-feature-icon">
+                  {item.icon}
+                </div>
+
+                <span className="dashboard-card-number">
+                  0{index + 1}
+                </span>
+              </div>
+
+              <h3>{item.title}</h3>
+
+              <p>{item.description}</p>
+
+              {item.link ? (
+                <Link
+                  to={item.link}
+                  className="dashboard-card-btn"
+                >
+                  {item.button} →
+                </Link>
+              ) : (
+                <button
+                  className="dashboard-card-btn dashboard-disabled-btn"
+                  disabled
+                >
+                  {item.button}
+                </button>
+              )}
+
+            </div>
+          ))}
         </div>
 
-        {/* INQUIRIES */}
-        <div className="col-md-6 col-lg-3">
-          <div className="card p-4 h-100 shadow-sm">
-            <h5>💬 Customer Inquiries</h5>
-            <p>Check customer messages and reply to requests.</p>
+        {/* SUPPORT SECTION */}
+        <section className="dashboard-support">
+          <div className="dashboard-support-icon">💜</div>
 
-            <Link
-              to="/inquiries"
-              className="btn btn-success mt-auto"
-            >
-              View Inquiries
-            </Link>
+          <div>
+            <h3>Keep Learning. Keep Growing.</h3>
+            <p>
+              Explore business guidance, marketing tips and
+              useful resources to take your business forward.
+            </p>
           </div>
+
+          <Link to="/learning" className="dashboard-learning-btn">
+            Explore Learning →
+          </Link>
+        </section>
+
+        <div className="dashboard-back-home">
+          <Link to="/">
+            ← Back to Home
+          </Link>
         </div>
 
-        {/* ORDERS */}
-        <div className="col-md-6 col-lg-3">
-          <div className="card p-4 h-100 shadow-sm">
-            <h5>📦 Orders</h5>
-            <p>Track your customer orders.</p>
+      </main>
 
-            <button
-              className="btn btn-success mt-auto"
-              disabled
-            >
-              Coming Soon
-            </button>
-          </div>
-        </div>
-
-      </div>
-
-      {/* BUSINESS SUPPORT */}
-      <div className="card p-4 mt-5 shadow-sm">
-        <h4>📚 Business Support</h4>
-        <p>Explore guidance to grow your home business.</p>
-
-        <ul>
-          <li>Pricing Guidance</li>
-          <li>Business Registration & Licensing Information</li>
-          <li>Cost Estimation</li>
-          <li>Marketing Guidance</li>
-        </ul>
-      </div>
-
-      {/* BACK TO HOME */}
-      <div className="mt-4">
-        <Link to="/">
-          ← Back to Home
-        </Link>
-      </div>
+      <footer className="dashboard-footer">
+        <p>
+          © 2026 Aatmanirbhar Nari | Empowering Women Entrepreneurs
+        </p>
+      </footer>
 
     </div>
   );

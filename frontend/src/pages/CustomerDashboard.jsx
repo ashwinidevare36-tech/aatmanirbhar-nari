@@ -1,230 +1,403 @@
 
-import { useEffect, useState } from 'react';
-import { Link } from 'react-router-dom';
+import { useEffect, useMemo, useState } from 'react';
+import { Link, useSearchParams } from 'react-router-dom';
 import '../App.css';
 
+const API_BASE_URL = (
+  import.meta.env.VITE_API_URL ||
+  'https://aatmanirbhar-nari-ia34.onrender.com'
+).replace(/\/$/, '');
+
+const categories = [
+  { name: 'All', icon: '✨' },
+  { name: 'Tiffin Service', icon: '🍱' },
+  { name: 'Tailoring', icon: '🧵' },
+  { name: 'Beauty Services', icon: '💄' },
+  { name: 'Handicrafts', icon: '🎨' },
+  { name: 'Other', icon: '🌷' }
+];
+
+function getOwnerId(owner) {
+  if (!owner) return '';
+  if (typeof owner === 'string') return owner;
+  return owner._id || owner.id || '';
+}
+
+function getBusinessId(business) {
+  return business?._id || business?.id || '';
+}
+
 function CustomerDashboard() {
-  const [search, setSearch] = useState('');
-  const [category, setCategory] = useState('All');
+  const [searchParams] = useSearchParams();
+
+  const requestedCategory = searchParams.get('category') || 'All';
+
   const [businesses, setBusinesses] = useState([]);
   const [products, setProducts] = useState([]);
+  const [selectedCategory, setSelectedCategory] = useState(
+    categories.some((item) => item.name.toLowerCase() === requestedCategory.toLowerCase())
+      ? categories.find((item) => item.name.toLowerCase() === requestedCategory.toLowerCase()).name
+      : 'All'
+  );
+
+  const [searchTerm, setSearchTerm] = useState('');
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
 
-  // FETCH APPROVED BUSINESSES AND PRODUCTS
   useEffect(() => {
-    const fetchData = async () => {
+    let isMounted = true;
+
+    const loadMarketplace = async () => {
+      setLoading(true);
+      setError('');
+
       try {
         const [businessResponse, productResponse] = await Promise.all([
-          fetch('https://aatmanirbhar-nari-ia34.onrender.com/api/business/approved'),
-          fetch('https://aatmanirbhar-nari-ia34.onrender.com/api/product/all')
+          fetch(`${API_BASE_URL}/api/business/approved`),
+          fetch(`${API_BASE_URL}/api/product/all`)
         ]);
 
-        const businessData = await businessResponse.json();
-        const productData = await productResponse.json();
-
         if (!businessResponse.ok) {
-          throw new Error(
-            businessData.message || 'Failed to load businesses'
-          );
+          throw new Error('Could not load approved businesses. Please try again.');
         }
 
-        if (!productResponse.ok) {
-          throw new Error(
-            productData.message || 'Failed to load products'
-          );
+        const businessData = await businessResponse.json();
+
+        let productData = [];
+        if (productResponse.ok) {
+          productData = await productResponse.json();
         }
 
-        setBusinesses(Array.isArray(businessData) ? businessData : []);
-        setProducts(Array.isArray(productData) ? productData : []);
+        const businessList = Array.isArray(businessData)
+          ? businessData
+          : businessData.businesses || businessData.data || [];
 
-      } catch (error) {
-        setError(error.message);
+        const productList = Array.isArray(productData)
+          ? productData
+          : productData.products || productData.data || [];
+
+        if (isMounted) {
+          setBusinesses(businessList);
+          setProducts(productList);
+        }
+      } catch (err) {
+        if (isMounted) {
+          setError(err.message || 'Something went wrong while loading the marketplace.');
+        }
       } finally {
-        setLoading(false);
+        if (isMounted) setLoading(false);
       }
     };
 
-    fetchData();
+    loadMarketplace();
+
+    return () => {
+      isMounted = false;
+    };
   }, []);
 
-  // SEARCH AND CATEGORY FILTER
-  const filteredBusinesses = businesses.filter((business) => {
-    const searchText = search.toLowerCase();
+  const filteredBusinesses = useMemo(() => {
+    const search = searchTerm.trim().toLowerCase();
 
-    const matchesSearch =
-      (business.businessName || '').toLowerCase().includes(searchText) ||
-      (business.description || '').toLowerCase().includes(searchText) ||
-      (business.ownerName || '').toLowerCase().includes(searchText);
+    return businesses.filter((business) => {
+      const matchesCategory =
+        selectedCategory === 'All' ||
+        (business.category || '').toLowerCase() === selectedCategory.toLowerCase();
 
-    const matchesCategory =
-      category === 'All' || business.category === category;
+      const searchableText = [
+        business.businessName,
+        business.ownerName,
+        business.category,
+        business.address,
+        business.description,
+        business.services
+      ].filter(Boolean).join(' ').toLowerCase();
 
-    return matchesSearch && matchesCategory;
-  });
+      return matchesCategory && (!search || searchableText.includes(search));
+    });
+  }, [businesses, selectedCategory, searchTerm]);
+
+  const getBusinessProducts = (business) => {
+    const businessOwnerId = getOwnerId(business.owner);
+
+    return products.filter((product) => {
+      const productOwnerId = getOwnerId(product.owner);
+      return businessOwnerId && productOwnerId &&
+        businessOwnerId.toString() === productOwnerId.toString();
+    });
+  };
+
+  const handleLogout = () => {
+    localStorage.removeItem('token');
+    localStorage.removeItem('user');
+    window.location.href = '/login';
+  };
 
   return (
-    <div className="container py-5">
+    <div className="marketplace-page">
 
-      <h2>Aatmanirbhar Nari</h2>
-      <h3>Explore Home Businesses</h3>
-      <p>Discover and support women entrepreneurs.</p>
+      {/* NAVBAR */}
+      <nav className="marketplace-navbar">
+        <Link to="/" className="marketplace-brand">
+          ✿ Aatmanirbhar Nari
+        </Link>
 
-      {/* MY INQUIRIES */}
-      <Link to="/my-inquiries" className="btn btn-primary mt-3">
-        My Inquiries
-      </Link>
+        <div className="marketplace-nav-links">
+          <Link to="/">Home</Link>
+          <Link to="/my-inquiries">My Inquiries</Link>
+          <button type="button" onClick={handleLogout}>
+            Logout
+          </button>
+        </div>
+      </nav>
 
-      {/* SEARCH AND CATEGORY */}
-      <div className="row g-3 my-4">
+      {/* HERO */}
+      <section className="marketplace-hero">
+        <div className="marketplace-hero-content">
+          <span className="marketplace-eyebrow">
+            DISCOVER • CONNECT • SUPPORT
+          </span>
 
-        <div className="col-md-6">
+          <h1>
+            Discover Amazing
+            <span> Women-Led Businesses</span>
+          </h1>
+
+          <p>
+            Find homemade products, creative services and talented women
+            entrepreneurs in your community.
+          </p>
+
+          <a href="#business-list" className="marketplace-hero-button">
+            Explore Businesses ↓
+          </a>
+        </div>
+
+        <div className="marketplace-hero-art" aria-hidden="true">
+          <div className="marketplace-art-circle">🌷</div>
+          <span className="marketplace-art-star">✦</span>
+          <span className="marketplace-art-heart">♡</span>
+        </div>
+      </section>
+
+      {/* MARKETPLACE CONTENT */}
+      <main className="marketplace-main" id="business-list">
+
+        <div className="marketplace-heading">
+          <span className="marketplace-section-tag">FIND WHAT YOU NEED</span>
+          <h2>Explore Local Businesses</h2>
+          <p>Discover products and services created with passion.</p>
+        </div>
+
+        <div className="marketplace-summary">
+          <div className="marketplace-summary-icon">🏡</div>
+          <div>
+            <strong>{businesses.length}</strong>
+            <span>Approved Businesses</span>
+          </div>
+        </div>
+
+        {/* SEARCH */}
+        <div className="marketplace-search">
+          <span>⌕</span>
           <input
             type="text"
-            className="form-control"
-            placeholder="Search businesses..."
-            value={search}
-            onChange={(e) => setSearch(e.target.value)}
+            placeholder="Search business, service or location..."
+            value={searchTerm}
+            onChange={(event) => setSearchTerm(event.target.value)}
           />
+          {searchTerm && (
+            <button type="button" onClick={() => setSearchTerm('')}>
+              Clear
+            </button>
+          )}
         </div>
 
-        <div className="col-md-6">
-          <select
-            className="form-select"
-            value={category}
-            onChange={(e) => setCategory(e.target.value)}
-          >
-            <option value="All">All Categories</option>
-            <option value="Tiffin Service">Tiffin Service</option>
-            <option value="Tailoring">Tailoring</option>
-            <option value="Beauty Services">Beauty Services</option>
-            <option value="Handicrafts">Handicrafts</option>
-            <option value="Other">Other</option>
-          </select>
+        {/* CATEGORY FILTERS */}
+        <div className="marketplace-category-list">
+          {categories.map((category) => (
+            <button
+              type="button"
+              key={category.name}
+              className={
+                selectedCategory === category.name
+                  ? 'marketplace-category active'
+                  : 'marketplace-category'
+              }
+              onClick={() => setSelectedCategory(category.name)}
+            >
+              <span>{category.icon}</span>
+              {category.name}
+            </button>
+          ))}
         </div>
 
-      </div>
+        {/* BUSINESS RESULTS */}
+        <section className="marketplace-results">
 
-      {/* BUSINESS LIST */}
-      <div className="row g-4">
-
-        {loading ? (
-          <div className="col-12 text-center">
-            <h5>Loading Businesses...</h5>
-          </div>
-
-        ) : error ? (
-          <div className="col-12">
-            <div className="alert alert-danger">{error}</div>
-          </div>
-
-        ) : filteredBusinesses.length === 0 ? (
-          <div className="col-12">
-            <div className="card p-4 text-center">
-              <h5>No Businesses Found</h5>
-              <p>Try another category or search.</p>
+          <div className="marketplace-results-heading">
+            <div>
+              <span className="marketplace-section-tag">OUR COMMUNITY</span>
+              <h2>Featured Businesses</h2>
             </div>
+
+            <span className="marketplace-result-count">
+              {filteredBusinesses.length} results
+            </span>
           </div>
 
-        ) : (
+          {loading && (
+            <div className="marketplace-message">
+              <div className="marketplace-spinner"></div>
+              <p>Loading amazing businesses...</p>
+            </div>
+          )}
 
-          filteredBusinesses.map((business) => {
-
-            // MATCH PRODUCTS WITH BUSINESS OWNER
-            const businessOwnerId = String(
-              business.owner?._id || business.owner || ''
-            );
-
-            const businessProducts = products.filter((product) => {
-              const productOwnerId = String(
-                product.owner?._id || product.owner || ''
-              );
-
-              return productOwnerId === businessOwnerId;
-            });
-
-            return (
-              <div
-                className="col-md-6 col-lg-4"
-                key={business._id}
+          {!loading && error && (
+            <div className="marketplace-empty">
+              <div className="marketplace-empty-icon">⚠️</div>
+              <h3>Unable to load businesses</h3>
+              <p>{error}</p>
+              <button
+                type="button"
+                onClick={() => window.location.reload()}
+                className="marketplace-clear-button"
               >
-                <div className="card p-4 h-100 shadow-sm">
+                Try Again
+              </button>
+            </div>
+          )}
 
-                  <h5>{business.businessName}</h5>
+          {!loading && !error && filteredBusinesses.length === 0 && (
+            <div className="marketplace-empty">
+              <div className="marketplace-empty-icon">🔍</div>
+              <h3>No businesses found</h3>
+              <p>
+                Try another keyword or select a different category.
+              </p>
+              <button
+                type="button"
+                className="marketplace-clear-button"
+                onClick={() => {
+                  setSearchTerm('');
+                  setSelectedCategory('All');
+                }}
+              >
+                Clear Filters
+              </button>
+            </div>
+          )}
 
-                  <p>
-                    <strong>Owner:</strong> {business.ownerName}
-                  </p>
+          {!loading && !error && filteredBusinesses.length > 0 && (
+            <div className="marketplace-business-grid">
+              {filteredBusinesses.map((business) => {
+                const businessId = getBusinessId(business);
+                const businessProducts = getBusinessProducts(business);
 
-                  <p>
-                    <strong>Category:</strong> {business.category}
-                  </p>
+                return (
+                  <article className="marketplace-business-card" key={businessId}>
+                    <div className="marketplace-card-top">
+                      <span className="marketplace-business-category">
+                        {categories.find(
+                          (item) => item.name.toLowerCase() ===
+                            (business.category || '').toLowerCase()
+                        )?.icon || '🌷'}{' '}
+                        {business.category || 'Local Business'}
+                      </span>
+                      <span className="marketplace-approved">✓ Approved</span>
+                    </div>
 
-                  <p>
-                    <strong>Address:</strong> {business.address}
-                  </p>
+                    <div className="marketplace-card-body">
+                      <h3>{business.businessName || 'Home Business'}</h3>
 
-                  <p>{business.description}</p>
+                      <p className="marketplace-owner">
+                        By {business.ownerName || 'Women Entrepreneur'}
+                      </p>
 
-                  <p>
-                    <strong>Services:</strong> {business.services}
-                  </p>
+                      {business.address && (
+                        <p className="marketplace-detail">
+                          <span>📍</span> {business.address}
+                        </p>
+                      )}
 
-                  <p>
-                    <strong>Availability:</strong> {business.availability}
-                  </p>
+                      {business.description && (
+                        <p className="marketplace-description">
+                          {business.description}
+                        </p>
+                      )}
 
-                  <hr />
+                      {business.services && (
+                        <div className="marketplace-services">
+                          <strong>Services:</strong>
+                          <p>{business.services}</p>
+                        </div>
+                      )}
 
-                  <h5>Products & Services</h5>
+                      {business.availability && (
+                        <p className="marketplace-detail">
+                          <span>🕒</span> {business.availability}
+                        </p>
+                      )}
 
-                  {businessProducts.length === 0 ? (
-                    <p>No products added yet.</p>
-                  ) : (
-                    businessProducts.map((product) => (
-                      <div
-                        className="border rounded p-3 mb-2"
-                        key={product._id}
+                      {businessProducts.length > 0 && (
+                        <div className="marketplace-products">
+                          <strong>Products</strong>
+
+                          {businessProducts.map((product) => (
+                            <div className="marketplace-product" key={product._id}>
+                              <div>
+                                <span>{product.name}</span>
+                                {product.description && (
+                                  <small>{product.description}</small>
+                                )}
+                              </div>
+                              <strong>₹{product.price}</strong>
+                            </div>
+                          ))}
+                        </div>
+                      )}
+                    </div>
+
+                    <div className="marketplace-card-footer">
+                      <Link
+                        to="/customer-inquiry"
+                        state={{
+                          businessId,
+                          businessName: business.businessName
+                        }}
+                        className="marketplace-inquiry-button"
                       >
-                        <h6>{product.name}</h6>
+                        Send Inquiry →
+                      </Link>
+                    </div>
+                  </article>
+                );
+              })}
+            </div>
+          )}
+        </section>
+      </main>
 
-                        <p className="mb-1">
-                          <strong>Category:</strong> {product.category}
-                        </p>
+      {/* SUPPORT BANNER */}
+      <section className="marketplace-support">
+        <div>
+          <span>♡ SUPPORT WOMEN ENTREPRENEURS</span>
+          <h2>Every purchase supports someone's dream.</h2>
+          <p>
+            Explore, connect and support local women-led businesses.
+          </p>
+        </div>
+        <div className="marketplace-support-flower">🌸</div>
+      </section>
 
-                        <h6 className="text-success">
-                          Price: ₹{product.price}
-                        </h6>
-
-                        <p className="mb-0">
-                          {product.description}
-                        </p>
-                      </div>
-                    ))
-                  )}
-
-                  <Link
-                    to="/customer-inquiry"
-                    state={{
-                      businessId: business._id,
-                      businessName: business.businessName
-                    }}
-                    className="btn btn-success mt-auto"
-                  >
-                    Send Inquiry
-                  </Link>
-
-                </div>
-              </div>
-            );
-          })
-        )}
-
-      </div>
-
-      <Link to="/" className="btn btn-outline-success mt-4">
-        Back to Home
-      </Link>
+      {/* FOOTER */}
+      <footer className="marketplace-footer">
+        <Link to="/" className="marketplace-brand">
+          ✿ Aatmanirbhar Nari
+        </Link>
+        <p>Empowering Women Entrepreneurs</p>
+        <small>© 2026 Aatmanirbhar Nari. All Rights Reserved.</small>
+      </footer>
 
     </div>
   );

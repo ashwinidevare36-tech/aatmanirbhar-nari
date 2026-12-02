@@ -12,8 +12,10 @@ const {
 const router = express.Router();
 
 
+// =====================================
 // SAVE BUSINESS PROFILE
 // ENTREPRENEUR ONLY
+// =====================================
 router.post('/', authMiddleware, entrepreneurOnly, async (req, res) => {
   try {
     const {
@@ -27,13 +29,7 @@ router.post('/', authMiddleware, entrepreneurOnly, async (req, res) => {
       availability
     } = req.body;
 
-    if (
-      !businessName ||
-      !ownerName ||
-      !category ||
-      !phone ||
-      !address
-    ) {
+    if (!businessName || !ownerName || !category || !phone || !address) {
       return res.status(400).json({
         message: 'Please fill all required fields'
       });
@@ -65,7 +61,7 @@ router.post('/', authMiddleware, entrepreneurOnly, async (req, res) => {
     });
 
   } catch (error) {
-    console.error('Save Business Error:', error.message);
+    console.error('Save Business Error:', error);
 
     res.status(500).json({
       message: 'Unable to save business profile'
@@ -74,8 +70,10 @@ router.post('/', authMiddleware, entrepreneurOnly, async (req, res) => {
 });
 
 
+// =====================================
 // GET MY BUSINESS PROFILE
 // LOGIN REQUIRED
+// =====================================
 router.get('/my-business', authMiddleware, async (req, res) => {
   try {
     const business = await Business.find({
@@ -85,7 +83,7 @@ router.get('/my-business', authMiddleware, async (req, res) => {
     res.json(business);
 
   } catch (error) {
-    console.error('My Business Error:', error.message);
+    console.error('My Business Error:', error);
 
     res.status(500).json({
       message: 'Unable to fetch business profile'
@@ -94,8 +92,10 @@ router.get('/my-business', authMiddleware, async (req, res) => {
 });
 
 
+// =====================================
 // GET ALL APPROVED BUSINESSES
-// PUBLIC ROUTE FOR CUSTOMERS
+// PUBLIC ROUTE
+// =====================================
 router.get('/approved', async (req, res) => {
   try {
     const businesses = await Business.find({
@@ -107,7 +107,7 @@ router.get('/approved', async (req, res) => {
     res.json(businesses);
 
   } catch (error) {
-    console.error('Approved Businesses Error:', error.message);
+    console.error('Approved Businesses Error:', error);
 
     res.status(500).json({
       message: 'Unable to fetch approved businesses'
@@ -116,7 +116,10 @@ router.get('/approved', async (req, res) => {
 });
 
 
-// ADMIN: GET ALL BUSINESS PROFILES
+// =====================================
+// ADMIN: GET ALL BUSINESSES
+// ADMIN ONLY
+// =====================================
 router.get('/admin/all', authMiddleware, adminOnly, async (req, res) => {
   try {
     const businesses = await Business.find()
@@ -126,7 +129,7 @@ router.get('/admin/all', authMiddleware, adminOnly, async (req, res) => {
     res.json(businesses);
 
   } catch (error) {
-    console.error('Admin Businesses Error:', error.message);
+    console.error('Admin Businesses Error:', error);
 
     res.status(500).json({
       message: 'Unable to fetch businesses'
@@ -135,15 +138,20 @@ router.get('/admin/all', authMiddleware, adminOnly, async (req, res) => {
 });
 
 
-// ADMIN: APPROVE OR REJECT BUSINESS
+// =====================================
+// ADMIN: APPROVE / REJECT / RESET STATUS
+// ADMIN ONLY
+// =====================================
 router.patch(
   '/admin/:id/status',
   authMiddleware,
   adminOnly,
   async (req, res) => {
     try {
-      const { status } = req.body;
       const businessId = req.params.id;
+
+      // Accept both frontend and backend field names
+      const status = req.body.approvalStatus || req.body.status;
 
       if (!mongoose.Types.ObjectId.isValid(businessId)) {
         return res.status(400).json({
@@ -159,7 +167,11 @@ router.patch(
 
       const business = await Business.findByIdAndUpdate(
         businessId,
-        { approvalStatus: status },
+        {
+          $set: {
+            approvalStatus: status
+          }
+        },
         {
           new: true,
           runValidators: true
@@ -172,15 +184,21 @@ router.patch(
         });
       }
 
-      res.json({
+      console.log(
+        `Business ${business.businessName} status updated to ${status}`
+      );
+
+      return res.status(200).json({
+        success: true,
         message: `Business ${status} successfully`,
         business
       });
 
     } catch (error) {
-      console.error('Update Business Status Error:', error.message);
+      console.error('Update Business Status Error:', error);
 
-      res.status(500).json({
+      return res.status(500).json({
+        success: false,
         message: 'Unable to update business status'
       });
     }

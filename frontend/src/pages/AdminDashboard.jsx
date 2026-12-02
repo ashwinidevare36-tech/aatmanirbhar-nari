@@ -1,10 +1,9 @@
 
-import { useEffect, useState } from 'react';
-import { Link, useNavigate } from 'react-router-dom';
-import * as XLSX from 'xlsx';
-import jsPDF from 'jspdf';
-import autoTable from 'jspdf-autotable';
+import { useEffect, useMemo, useState } from 'react';
+import { useNavigate } from 'react-router-dom';
 import '../App.css';
+
+const API = 'https://aatmanirbhar-nari-ia34.onrender.com';
 
 function AdminDashboard() {
   const navigate = useNavigate();
@@ -12,916 +11,636 @@ function AdminDashboard() {
   const [businesses, setBusinesses] = useState([]);
   const [products, setProducts] = useState([]);
   const [users, setUsers] = useState([]);
-
   const [loading, setLoading] = useState(true);
-  const [productLoading, setProductLoading] = useState(true);
-  const [userLoading, setUserLoading] = useState(true);
-
   const [message, setMessage] = useState('');
-  const [searchTerm, setSearchTerm] = useState('');
-  const [roleFilter, setRoleFilter] = useState('all');
+  const [activeTab, setActiveTab] = useState('businesses');
+  const [search, setSearch] = useState('');
+  const [statusFilter, setStatusFilter] = useState('All');
+  const [roleFilter, setRoleFilter] = useState('All');
 
   const token = localStorage.getItem('token');
 
-  // FETCH ALL BUSINESSES
-  const fetchBusinesses = async () => {
-    try {
-      const response = await fetch(
-        'https://aatmanirbhar-nari-ia34.onrender.com/api/business/admin/all',
-        {
-          headers: {
-            Authorization: `Bearer ${token}`
-          }
-        }
-      );
-
-      const data = await response.json();
-
-      if (!response.ok) {
-        throw new Error(data.message || 'Unable to fetch businesses');
-      }
-
-      setBusinesses(data);
-    } catch (error) {
-      setMessage(error.message);
-    } finally {
-      setLoading(false);
-    }
+  const authHeaders = {
+    'Content-Type': 'application/json',
+    Authorization: `Bearer ${token}`
   };
 
-  // FETCH ALL PRODUCTS
-  const fetchProducts = async () => {
+  const readResponse = async (response) => {
+    const text = await response.text();
+    let data = {};
+
     try {
-      const response = await fetch(
-        'https://aatmanirbhar-nari-ia34.onrender.com/api/product/admin/all',
-        {
-          headers: {
-            Authorization: `Bearer ${token}`
-          }
-        }
-      );
-
-      const data = await response.json();
-
-      if (!response.ok) {
-        throw new Error(data.message || 'Unable to fetch products');
-      }
-
-      setProducts(data);
-    } catch (error) {
-      setMessage(error.message);
-    } finally {
-      setProductLoading(false);
+      data = text ? JSON.parse(text) : {};
+    } catch {
+      throw new Error('Server response is not valid. Please try again.');
     }
+
+    if (!response.ok) {
+      throw new Error(data.message || data.error || 'Something went wrong.');
+    }
+
+    return data;
   };
 
-  // FETCH ALL USERS
-  const fetchUsers = async () => {
-    try {
-      const response = await fetch(
-        'https://aatmanirbhar-nari-ia34.onrender.com/api/admin/users',
-        {
-          headers: {
-            Authorization: `Bearer ${token}`
-          }
-        }
-      );
-
-      const data = await response.json();
-
-      if (!response.ok) {
-        throw new Error(data.message || 'Unable to fetch users');
-      }
-
-      setUsers(data);
-    } catch (error) {
-      setMessage(error.message);
-    } finally {
-      setUserLoading(false);
-    }
-  };
-
-  // LOAD DATA
-  useEffect(() => {
+  const loadDashboard = async () => {
     if (!token) {
       navigate('/login');
       return;
     }
 
-    fetchBusinesses();
-    fetchProducts();
-    fetchUsers();
+    setLoading(true);
+    setMessage('');
+
+    try {
+      const [businessResponse, productResponse, userResponse] =
+        await Promise.all([
+          fetch(`${API}/api/business/admin/all`, {
+            headers: authHeaders
+          }),
+          fetch(`${API}/api/product/admin/all`, {
+            headers: authHeaders
+          }),
+          fetch(`${API}/api/admin/users`, {
+            headers: authHeaders
+          })
+        ]);
+
+      const [businessData, productData, userData] = await Promise.all([
+        readResponse(businessResponse),
+        readResponse(productResponse),
+        readResponse(userResponse)
+      ]);
+
+      setBusinesses(
+        Array.isArray(businessData)
+          ? businessData
+          : businessData.businesses || []
+      );
+
+      setProducts(
+        Array.isArray(productData)
+          ? productData
+          : productData.products || []
+      );
+
+      setUsers(
+        Array.isArray(userData)
+          ? userData
+          : userData.users || []
+      );
+    } catch (error) {
+      setMessage(error.message || 'Unable to load dashboard data.');
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  useEffect(() => {
+    loadDashboard();
   }, []);
 
-  // APPROVE OR REJECT BUSINESS
-  const updateStatus = async (id, status) => {
-    try {
-      setMessage('');
-
-      const response = await fetch(
-        `https://aatmanirbhar-nari-ia34.onrender.com/api/business/admin/${id}/status`,
-        {
-          method: 'PATCH',
-          headers: {
-            'Content-Type': 'application/json',
-            Authorization: `Bearer ${token}`
-          },
-          body: JSON.stringify({ status })
-        }
-      );
-
-      const data = await response.json();
-
-      if (!response.ok) {
-        throw new Error(data.message || 'Status update failed');
-      }
-
-      setMessage(data.message);
-      await fetchBusinesses();
-    } catch (error) {
-      setMessage(error.message);
-    }
-  };
-
-  // DELETE PRODUCT
-  const deleteProduct = async (id) => {
-    const confirmDelete = window.confirm(
-      'Are you sure you want to delete this product?'
-    );
-
-    if (!confirmDelete) return;
-
-    try {
-      setMessage('');
-
-      const response = await fetch(
-        `https://aatmanirbhar-nari-ia34.onrender.com/api/product/admin/${id}`,
-        {
-          method: 'DELETE',
-          headers: {
-            Authorization: `Bearer ${token}`
-          }
-        }
-      );
-
-      const data = await response.json();
-
-      if (!response.ok) {
-        throw new Error(data.message || 'Product deletion failed');
-      }
-
-      setMessage(data.message);
-      await fetchProducts();
-    } catch (error) {
-      setMessage(error.message);
-    }
-  };
-
-  // DELETE USER
-  const deleteUser = async (id, role) => {
-    if (role === 'admin') {
-      setMessage('Admin accounts cannot be deleted here.');
-      return;
-    }
-
-    const confirmDelete = window.confirm(
-      'Are you sure you want to delete this user?'
-    );
-
-    if (!confirmDelete) return;
-
-    try {
-      setMessage('');
-
-      const response = await fetch(
-        `https://aatmanirbhar-nari-ia34.onrender.com/api/admin/users/${id}`,
-        {
-          method: 'DELETE',
-          headers: {
-            Authorization: `Bearer ${token}`
-          }
-        }
-      );
-
-      const data = await response.json();
-
-      if (!response.ok) {
-        throw new Error(data.message || 'User deletion failed');
-      }
-
-      setMessage(data.message);
-      await fetchUsers();
-    } catch (error) {
-      setMessage(error.message);
-    }
-  };
-
-  // DOWNLOAD EXCEL REPORT
-  const downloadExcelReport = () => {
-    const businessData = businesses.map((b) => ({
-      BusinessName: b.businessName,
-      OwnerName: b.ownerName,
-      Category: b.category,
-      Phone: b.phone,
-      Address: b.address,
-      Status: b.approvalStatus
-    }));
-
-    const productData = products.map((p) => ({
-      ProductName: p.name,
-      Category: p.category,
-      Price: p.price,
-      Description: p.description
-    }));
-
-    const userData = users.map((u) => ({
-      FullName: u.fullName,
-      Email: u.email,
-      Phone: u.phone,
-      Role: u.role
-    }));
-
-    const workbook = XLSX.utils.book_new();
-
-    const businessSheet = XLSX.utils.json_to_sheet(businessData);
-    const productSheet = XLSX.utils.json_to_sheet(productData);
-    const userSheet = XLSX.utils.json_to_sheet(userData);
-
-    XLSX.utils.book_append_sheet(workbook, businessSheet, 'Businesses');
-    XLSX.utils.book_append_sheet(workbook, productSheet, 'Products');
-    XLSX.utils.book_append_sheet(workbook, userSheet, 'Users');
-
-    XLSX.writeFile(
-      workbook,
-      'Aatmanirbhar_Nari_Report.xlsx'
-    );
-  };
-
-  // DOWNLOAD PDF REPORT
-  const downloadPDFReport = () => {
-    const doc = new jsPDF();
-
-    doc.setFontSize(18);
-    doc.text('Aatmanirbhar Nari - Portal Report', 14, 20);
-
-    doc.setFontSize(11);
-    doc.text(
-      `Generated Date: ${new Date().toLocaleDateString()}`,
-      14,
-      30
-    );
-
-    // BUSINESS REPORT
-    doc.setFontSize(14);
-    doc.text('Business Report', 14, 42);
-
-    autoTable(doc, {
-      startY: 48,
-      head: [['Business Name', 'Owner', 'Category', 'Phone', 'Status']],
-      body: businesses.map((b) => [
-        b.businessName || '',
-        b.ownerName || '',
-        b.category || '',
-        b.phone || '',
-        b.approvalStatus || ''
-      ]),
-      styles: { fontSize: 8 },
-      theme: 'grid'
-    });
-
-    // PRODUCTS REPORT
-    let nextY = doc.lastAutoTable.finalY + 15;
-
-    doc.setFontSize(14);
-    doc.text('Products Report', 14, nextY);
-
-    autoTable(doc, {
-      startY: nextY + 5,
-      head: [['Product Name', 'Category', 'Price', 'Description']],
-      body: products.map((p) => [
-        p.name || '',
-        p.category || '',
-        String(p.price ?? ''),
-        p.description || ''
-      ]),
-      styles: { fontSize: 8 },
-      theme: 'grid'
-    });
-
-    // USERS REPORT
-    nextY = doc.lastAutoTable.finalY + 15;
-
-    doc.setFontSize(14);
-    doc.text('Users Report', 14, nextY);
-
-    autoTable(doc, {
-      startY: nextY + 5,
-      head: [['Full Name', 'Email', 'Phone', 'Role']],
-      body: users.map((u) => [
-        u.fullName || '',
-        u.email || '',
-        u.phone || '',
-        u.role || ''
-      ]),
-      styles: { fontSize: 8 },
-      theme: 'grid'
-    });
-
-    doc.save('Aatmanirbhar_Nari_Report.pdf');
-  };
-
-  // PRINT REPORT
-  const printReport = () => {
-    window.print();
-  };
-
-  // LOGOUT
   const logout = () => {
     localStorage.removeItem('token');
     localStorage.removeItem('user');
     navigate('/login');
   };
 
-  // BUSINESS COUNTS
-  const pendingCount = businesses.filter(
-    (b) => b.approvalStatus === 'Pending'
-  ).length;
+  const updateBusinessStatus = async (id, approvalStatus) => {
+    const action = approvalStatus.toLowerCase();
 
-  const approvedCount = businesses.filter(
-    (b) => b.approvalStatus === 'Approved'
-  ).length;
+    if (
+      !window.confirm(
+        `Are you sure you want to ${action} this business?`
+      )
+    ) return;
 
-  const rejectedCount = businesses.filter(
-    (b) => b.approvalStatus === 'Rejected'
-  ).length;
+    try {
+      const response = await fetch(
+        `${API}/api/business/admin/${id}/status`,
+        {
+          method: 'PATCH',
+          headers: authHeaders,
+          body: JSON.stringify({ approvalStatus })
+        }
+      );
 
-  // USER COUNTS
-  const entrepreneurCount = users.filter(
-    (user) => user.role === 'entrepreneur'
-  ).length;
-
-  const customerCount = users.filter(
-    (user) => user.role === 'customer'
-  ).length;
-
-  // REPORT STATISTICS
-  const totalBusinesses = businesses.length;
-  const totalProducts = products.length;
-  const totalUsers = users.length;
-
-  const businessCategories = [
-    ...new Set(
-      businesses.map((b) => b.category).filter(Boolean)
-    )
-  ];
-
-  const categoryReports = businessCategories.map((category) => ({
-    name: category,
-    count: businesses.filter(
-      (b) => b.category === category
-    ).length
-  }));
-
-  const getPercentage = (count, total) => {
-    if (total === 0) return 0;
-    return Math.round((count / total) * 100);
+      await readResponse(response);
+      setMessage(`Business ${action}ed successfully.`);
+      await loadDashboard();
+    } catch (error) {
+      setMessage(error.message);
+    }
   };
 
-  // FILTER USERS BY SEARCH AND ROLE
-  const filteredUsers = users.filter((user) => {
-    const search = searchTerm.toLowerCase().trim();
+  const deleteProduct = async (id) => {
+    if (!window.confirm('Are you sure you want to delete this product?')) {
+      return;
+    }
 
-    const matchesSearch =
-      user.fullName?.toLowerCase().includes(search) ||
-      user.email?.toLowerCase().includes(search) ||
-      user.phone?.toString().includes(search);
+    try {
+      const response = await fetch(
+        `${API}/api/product/admin/${id}`,
+        {
+          method: 'DELETE',
+          headers: authHeaders
+        }
+      );
 
-    const matchesRole =
-      roleFilter === 'all' || user.role === roleFilter;
+      await readResponse(response);
+      setProducts((previous) =>
+        previous.filter((product) => product._id !== id)
+      );
+      setMessage('Product deleted successfully.');
+    } catch (error) {
+      setMessage(error.message);
+    }
+  };
 
-    return matchesSearch && matchesRole;
-  });
+  const deleteUser = async (id) => {
+    if (
+      !window.confirm(
+        'Are you sure you want to delete this user? This action cannot be undone.'
+      )
+    ) return;
+
+    try {
+      const response = await fetch(
+        `${API}/api/admin/users/${id}`,
+        {
+          method: 'DELETE',
+          headers: authHeaders
+        }
+      );
+
+      await readResponse(response);
+      setUsers((previous) =>
+        previous.filter((user) => user._id !== id)
+      );
+      setMessage('User deleted successfully.');
+    } catch (error) {
+      setMessage(error.message);
+    }
+  };
+
+  const filteredBusinesses = useMemo(() => {
+    return businesses.filter((business) => {
+      const text = [
+        business.businessName,
+        business.ownerName,
+        business.category,
+        business.address
+      ].join(' ').toLowerCase();
+
+      const matchesSearch = text.includes(search.toLowerCase());
+      const matchesStatus =
+        statusFilter === 'All' ||
+        (business.approvalStatus || 'Pending') === statusFilter;
+
+      return matchesSearch && matchesStatus;
+    });
+  }, [businesses, search, statusFilter]);
+
+  const filteredProducts = useMemo(() => {
+    return products.filter((product) => {
+      const text = [
+        product.name,
+        product.category,
+        product.description
+      ].join(' ').toLowerCase();
+
+      return text.includes(search.toLowerCase());
+    });
+  }, [products, search]);
+
+  const filteredUsers = useMemo(() => {
+    return users.filter((user) => {
+      const text = [
+        user.fullName,
+        user.email,
+        user.phone,
+        user.role
+      ].join(' ').toLowerCase();
+
+      const matchesSearch = text.includes(search.toLowerCase());
+      const matchesRole =
+        roleFilter === 'All' || user.role === roleFilter;
+
+      return matchesSearch && matchesRole;
+    });
+  }, [users, search, roleFilter]);
+
+  const downloadCSV = () => {
+    const rows = [
+      ['Business Name', 'Owner', 'Category', 'Phone', 'Address', 'Status'],
+      ...businesses.map((business) => [
+        business.businessName,
+        business.ownerName,
+        business.category,
+        business.phone,
+        business.address,
+        business.approvalStatus
+      ])
+    ];
+
+    const csv = rows
+      .map((row) =>
+        row.map((value) =>
+          `"${String(value ?? '').replace(/"/g, '""')}"`
+        ).join(',')
+      )
+      .join('\n');
+
+    const blob = new Blob(['\uFEFF' + csv], {
+      type: 'text/csv;charset=utf-8;'
+    });
+
+    const url = URL.createObjectURL(blob);
+    const link = document.createElement('a');
+    link.href = url;
+    link.download = 'aatmanirbhar-nari-business-report.csv';
+    link.click();
+    URL.revokeObjectURL(url);
+  };
+
+  const printReport = () => {
+    window.print();
+  };
+
+  const getOwnerName = (product) => {
+    if (product.owner && typeof product.owner === 'object') {
+      return product.owner.fullName || product.owner.name || 'Business Owner';
+    }
+    return 'Business Owner';
+  };
+
+  const getStatusClass = (status) => {
+    const value = (status || 'Pending').toLowerCase();
+    if (value === 'approved') return 'admin-status-approved';
+    if (value === 'rejected') return 'admin-status-rejected';
+    return 'admin-status-pending';
+  };
 
   return (
-    <div className="container py-5">
-
-      {/* HEADER */}
-      <div className="d-flex justify-content-between align-items-center flex-wrap gap-3">
-        <div>
-          <h2>Aatmanirbhar Nari</h2>
-          <h3>Admin Dashboard ⚙️</h3>
-          <p>Manage and monitor the portal.</p>
-        </div>
-
-        <button className="btn btn-danger" onClick={logout}>
-          Logout
-        </button>
-      </div>
-
-      {message && (
-        <div className="alert alert-info mt-3">
-          {message}
-        </div>
-      )}
-
-      {/* BUSINESS COUNTS */}
-      <div className="row g-4 mt-3">
-
-        <div className="col-md-3">
-          <div className="card p-4 shadow-sm h-100">
-            <h5>Total Businesses</h5>
-            <h2>{businesses.length}</h2>
+    <div className="admin-dashboard-page">
+      <header className="admin-topbar">
+        <div className="admin-brand">
+          <div className="admin-brand-icon">✿</div>
+          <div>
+            <h2>Aatmanirbhar Nari</h2>
+            <span>ADMIN CONTROL CENTER</span>
           </div>
         </div>
 
-        <div className="col-md-3">
-          <div className="card p-4 shadow-sm h-100">
-            <h5>Pending</h5>
-            <h2>{pendingCount}</h2>
-          </div>
-        </div>
-
-        <div className="col-md-3">
-          <div className="card p-4 shadow-sm h-100">
-            <h5>Approved</h5>
-            <h2>{approvedCount}</h2>
-          </div>
-        </div>
-
-        <div className="col-md-3">
-          <div className="card p-4 shadow-sm h-100">
-            <h5>Rejected</h5>
-            <h2>{rejectedCount}</h2>
-          </div>
-        </div>
-
-      </div>
-
-      {/* USERS COUNTS */}
-      <div className="row g-4 mt-3">
-
-        <div className="col-md-4">
-          <div className="card p-4 shadow-sm h-100">
-            <h5>Total Users</h5>
-            <h2>{users.length}</h2>
-          </div>
-        </div>
-
-        <div className="col-md-4">
-          <div className="card p-4 shadow-sm h-100">
-            <h5>Entrepreneurs</h5>
-            <h2>{entrepreneurCount}</h2>
-          </div>
-        </div>
-
-        <div className="col-md-4">
-          <div className="card p-4 shadow-sm h-100">
-            <h5>Customers</h5>
-            <h2>{customerCount}</h2>
-          </div>
-        </div>
-
-      </div>
-
-      {/* ADMIN REPORTS SECTION */}
-      <div id="admin-report-section" className="card p-4 shadow-sm mt-4">
-
-        <h4>📊 Portal Reports & Statistics</h4>
-
-        <p className="text-muted">
-          Overview of businesses, users and products on the portal.
-        </p>
-
-        {/* DOWNLOAD AND PRINT BUTTONS */}
-        <div className="d-flex justify-content-end gap-2 flex-wrap mb-3 no-print">
-
-          <button
-            className="btn btn-success"
-            onClick={downloadExcelReport}
-          >
-            📥 Download Excel Report
+        <div className="admin-top-actions">
+          <button className="admin-refresh-btn" onClick={loadDashboard}>
+            ↻ Refresh
           </button>
-
-          <button
-            className="btn btn-danger"
-            onClick={downloadPDFReport}
-          >
-            📄 Download PDF Report
+          <button className="admin-logout-btn" onClick={logout}>
+            Logout ↗
           </button>
-
-          <button
-            className="btn btn-primary"
-            onClick={printReport}
-          >
-            🖨️ Print Report
-          </button>
-
         </div>
+      </header>
 
-        {/* MAIN STATISTICS */}
-        <div className="row g-3 mt-2">
-
-          <div className="col-md-4">
-            <div className="card p-3 bg-light h-100">
-              <h6>Total Businesses</h6>
-              <h2>{totalBusinesses}</h2>
-            </div>
-          </div>
-
-          <div className="col-md-4">
-            <div className="card p-3 bg-light h-100">
-              <h6>Total Products</h6>
-              <h2>{totalProducts}</h2>
-            </div>
-          </div>
-
-          <div className="col-md-4">
-            <div className="card p-3 bg-light h-100">
-              <h6>Total Users</h6>
-              <h2>{totalUsers}</h2>
-            </div>
-          </div>
-
-        </div>
-
-        {/* BUSINESS STATUS REPORT */}
-        <h5 className="mt-4">Business Approval Report</h5>
-
-        <div className="row g-3 mt-1">
-
-          <div className="col-md-4">
-            <div className="card p-3 border-warning h-100">
-              <h6>Pending Businesses</h6>
-              <h3>{pendingCount}</h3>
-              <p className="mb-0">
-                {getPercentage(pendingCount, totalBusinesses)}% of businesses
-              </p>
-            </div>
-          </div>
-
-          <div className="col-md-4">
-            <div className="card p-3 border-success h-100">
-              <h6>Approved Businesses</h6>
-              <h3>{approvedCount}</h3>
-              <p className="mb-0">
-                {getPercentage(approvedCount, totalBusinesses)}% of businesses
-              </p>
-            </div>
-          </div>
-
-          <div className="col-md-4">
-            <div className="card p-3 border-danger h-100">
-              <h6>Rejected Businesses</h6>
-              <h3>{rejectedCount}</h3>
-              <p className="mb-0">
-                {getPercentage(rejectedCount, totalBusinesses)}% of businesses
-              </p>
-            </div>
-          </div>
-
-        </div>
-
-        {/* USER REPORT */}
-        <h5 className="mt-4">User Registration Report</h5>
-
-        <div className="row g-3 mt-1">
-
-          <div className="col-md-6">
-            <div className="card p-3 bg-light h-100">
-              <h6>Total Entrepreneurs</h6>
-              <h3>{entrepreneurCount}</h3>
-            </div>
-          </div>
-
-          <div className="col-md-6">
-            <div className="card p-3 bg-light h-100">
-              <h6>Total Customers</h6>
-              <h3>{customerCount}</h3>
-            </div>
-          </div>
-
-        </div>
-
-        {/* CATEGORY REPORT */}
-        <h5 className="mt-4">Business Category Report</h5>
-
-        {categoryReports.length === 0 ? (
-          <p>No business category data available.</p>
-        ) : (
-          <div className="table-responsive mt-2">
-
-            <table className="table table-bordered table-hover">
-
-              <thead className="table-light">
-                <tr>
-                  <th>Sr. No.</th>
-                  <th>Business Category</th>
-                  <th>Total Businesses</th>
-                </tr>
-              </thead>
-
-              <tbody>
-                {categoryReports.map((category, index) => (
-                  <tr key={category.name}>
-                    <td>{index + 1}</td>
-                    <td>{category.name}</td>
-                    <td>{category.count}</td>
-                  </tr>
-                ))}
-              </tbody>
-
-            </table>
-
-          </div>
-        )}
-
-      </div>
-
-      {/* USERS MANAGEMENT */}
-      <div className="card p-4 shadow-sm mt-4">
-
-        <h4>Manage Registered Users</h4>
-
-        <p>
-          View and manage all registered entrepreneurs and customers.
-        </p>
-
-        <div className="row g-3 mt-2">
-
-          <div className="col-md-7">
-            <input
-              type="text"
-              className="form-control"
-              placeholder="Search by name, email or phone..."
-              value={searchTerm}
-              onChange={(e) => setSearchTerm(e.target.value)}
-            />
-          </div>
-
-          <div className="col-md-5">
-            <select
-              className="form-select"
-              value={roleFilter}
-              onChange={(e) => setRoleFilter(e.target.value)}
-            >
-              <option value="all">All Users</option>
-              <option value="entrepreneur">Entrepreneurs</option>
-              <option value="customer">Customers</option>
-              <option value="admin">Admin</option>
-            </select>
-          </div>
-
-        </div>
-
-        {userLoading ? (
-          <p>Loading users...</p>
-        ) : filteredUsers.length === 0 ? (
-          <p className="text-danger mt-3">
-            No matching users found.
+      <section className="admin-hero">
+        <div className="admin-hero-content">
+          <span className="admin-eyebrow">✦ ADMINISTRATOR PANEL</span>
+          <h1>Welcome, Admin!</h1>
+          <p>
+            Manage businesses, products and members from one
+            beautiful workspace.
           </p>
-        ) : (
-          <div className="table-responsive mt-3">
 
-            <table className="table table-bordered table-hover align-middle">
+          <div className="admin-hero-actions">
+            <button onClick={downloadCSV}>↓ Download Business Report</button>
+            <button className="admin-print-btn" onClick={printReport}>
+              Print / Save PDF
+            </button>
+          </div>
+        </div>
 
-              <thead className="table-light">
-                <tr>
-                  <th>Sr. No.</th>
-                  <th>Full Name</th>
-                  <th>Email</th>
-                  <th>Phone</th>
-                  <th>Role</th>
-                  <th>Registered On</th>
-                  <th>Action</th>
-                </tr>
-              </thead>
+        <div className="admin-hero-decoration">
+          <div className="admin-decoration-circle">✿</div>
+          <span>✦</span>
+          <span>♡</span>
+        </div>
+      </section>
 
-              <tbody>
-                {filteredUsers.map((user, index) => (
-                  <tr key={user._id}>
-
-                    <td>{index + 1}</td>
-                    <td>{user.fullName}</td>
-                    <td>{user.email}</td>
-                    <td>{user.phone}</td>
-
-                    <td>
-                      <span className={
-                        user.role === 'entrepreneur'
-                          ? 'badge bg-success'
-                          : user.role === 'customer'
-                          ? 'badge bg-primary'
-                          : 'badge bg-dark'
-                      }>
-                        {user.role}
-                      </span>
-                    </td>
-
-                    <td>
-                      {user.createdAt
-                        ? new Date(user.createdAt).toLocaleDateString()
-                        : 'Not available'}
-                    </td>
-
-                    <td>
-                      {user.role === 'admin' ? (
-                        <span className="text-muted">
-                          Protected
-                        </span>
-                      ) : (
-                        <button
-                          className="btn btn-danger btn-sm"
-                          onClick={() => deleteUser(user._id, user.role)}
-                        >
-                          Delete
-                        </button>
-                      )}
-                    </td>
-
-                  </tr>
-                ))}
-              </tbody>
-
-            </table>
-
+      <main className="admin-main">
+        {message && (
+          <div className="admin-message">
+            <span>{message}</span>
+            <button onClick={() => setMessage('')}>×</button>
           </div>
         )}
 
-        <p className="text-muted mt-2">
-          Showing {filteredUsers.length} of {users.length} users.
-        </p>
+        <div className="admin-stats-grid">
+          <div className="admin-stat-card">
+            <div className="admin-stat-icon purple">▣</div>
+            <div>
+              <span>Total Businesses</span>
+              <h2>{businesses.length}</h2>
+              <small>Registered business profiles</small>
+            </div>
+          </div>
 
-      </div>
+          <div className="admin-stat-card">
+            <div className="admin-stat-icon gold">◇</div>
+            <div>
+              <span>Total Products</span>
+              <h2>{products.length}</h2>
+              <small>Products listed on portal</small>
+            </div>
+          </div>
 
-      {/* BUSINESS MANAGEMENT */}
-      <div className="card p-4 shadow-sm mt-4">
+          <div className="admin-stat-card">
+            <div className="admin-stat-icon pink">♙</div>
+            <div>
+              <span>Total Users</span>
+              <h2>{users.length}</h2>
+              <small>Registered portal members</small>
+            </div>
+          </div>
 
-        <h4>Manage Business Profiles</h4>
+          <div className="admin-stat-card">
+            <div className="admin-stat-icon green">✓</div>
+            <div>
+              <span>Approved Businesses</span>
+              <h2>
+                {businesses.filter(
+                  (business) => business.approvalStatus === 'Approved'
+                ).length}
+              </h2>
+              <small>Ready for customers</small>
+            </div>
+          </div>
+        </div>
 
-        {loading ? (
-          <p>Loading businesses...</p>
-        ) : businesses.length === 0 ? (
-          <p>No business profiles available.</p>
-        ) : (
-          <div className="row g-4 mt-2">
+        <section className="admin-workspace">
+          <div className="admin-workspace-heading">
+            <div>
+              <span className="admin-section-tag">MANAGE YOUR PORTAL</span>
+              <h2>Management Workspace</h2>
+              <p>Review and manage all portal activities.</p>
+            </div>
+          </div>
 
-            {businesses.map((business) => (
-              <div className="col-md-6" key={business._id}>
+          <div className="admin-tabs">
+            <button
+              className={activeTab === 'businesses' ? 'active' : ''}
+              onClick={() => {
+                setActiveTab('businesses');
+                setSearch('');
+              }}
+            >
+              ♧ Businesses ({businesses.length})
+            </button>
 
-                <div className="card p-3 shadow-sm h-100">
+            <button
+              className={activeTab === 'products' ? 'active' : ''}
+              onClick={() => {
+                setActiveTab('products');
+                setSearch('');
+              }}
+            >
+              ◇ Products ({products.length})
+            </button>
 
-                  <h5>{business.businessName}</h5>
+            <button
+              className={activeTab === 'users' ? 'active' : ''}
+              onClick={() => {
+                setActiveTab('users');
+                setSearch('');
+              }}
+            >
+              ♙ Users ({users.length})
+            </button>
+          </div>
 
-                  <p>
-                    <strong>Owner:</strong> {business.ownerName}
-                  </p>
+          <div className="admin-filter-row">
+            <div className="admin-search">
+              <span>⌕</span>
+              <input
+                type="text"
+                placeholder={
+                  activeTab === 'businesses'
+                    ? 'Search business, owner, category...'
+                    : activeTab === 'products'
+                    ? 'Search products...'
+                    : 'Search name, email or role...'
+                }
+                value={search}
+                onChange={(event) => setSearch(event.target.value)}
+              />
+            </div>
 
-                  <p>
-                    <strong>Email:</strong>{' '}
-                    {business.owner?.email || 'Not available'}
-                  </p>
+            {activeTab === 'businesses' && (
+              <select
+                value={statusFilter}
+                onChange={(event) => setStatusFilter(event.target.value)}
+              >
+                <option value="All">All Status</option>
+                <option value="Pending">Pending</option>
+                <option value="Approved">Approved</option>
+                <option value="Rejected">Rejected</option>
+              </select>
+            )}
 
-                  <p>
-                    <strong>Category:</strong> {business.category}
-                  </p>
+            {activeTab === 'users' && (
+              <select
+                value={roleFilter}
+                onChange={(event) => setRoleFilter(event.target.value)}
+              >
+                <option value="All">All Roles</option>
+                <option value="entrepreneur">Entrepreneur</option>
+                <option value="customer">Customer</option>
+                <option value="admin">Admin</option>
+              </select>
+            )}
+          </div>
 
-                  <p>
-                    <strong>Phone:</strong> {business.phone}
-                  </p>
+          {loading ? (
+            <div className="admin-loading">
+              <div className="admin-loader"></div>
+              <p>Loading your dashboard...</p>
+            </div>
+          ) : (
+            <>
+              {activeTab === 'businesses' && (
+                <div className="admin-record-list">
+                  {filteredBusinesses.length === 0 ? (
+                    <div className="admin-empty">
+                      <span>♧</span>
+                      <h3>No businesses found</h3>
+                      <p>Try changing your search or status filter.</p>
+                    </div>
+                  ) : (
+                    filteredBusinesses.map((business) => (
+                      <article className="admin-record-card" key={business._id}>
+                        <div className="admin-record-icon">✿</div>
+                        <div className="admin-record-content">
+                          <div className="admin-record-title-row">
+                            <h3>{business.businessName || 'Unnamed Business'}</h3>
+                            <span className={getStatusClass(business.approvalStatus)}>
+                              {business.approvalStatus || 'Pending'}
+                            </span>
+                          </div>
 
-                  <p>
-                    <strong>Address:</strong> {business.address}
-                  </p>
+                          <p className="admin-record-owner">
+                            Owner: {business.ownerName || 'Not provided'}
+                          </p>
 
-                  <p>
-                    <strong>Description:</strong>{' '}
-                    {business.description || 'Not available'}
-                  </p>
+                          <div className="admin-record-meta">
+                            <span>▣ {business.category || 'Other'}</span>
+                            <span>☎ {business.phone || 'No phone'}</span>
+                            <span>⌖ {business.address || 'No address'}</span>
+                          </div>
 
-                  <p>
-                    <strong>Services:</strong>{' '}
-                    {business.services || 'Not available'}
-                  </p>
+                          {business.description && (
+                            <p className="admin-record-description">
+                              {business.description}
+                            </p>
+                          )}
 
-                  <p>
-                    <strong>Availability:</strong>{' '}
-                    {business.availability || 'Not available'}
-                  </p>
+                          <div className="admin-record-actions">
+                            <button
+                              className="admin-approve-btn"
+                              onClick={() =>
+                                updateBusinessStatus(business._id, 'Approved')
+                              }
+                            >
+                              ✓ Approve
+                            </button>
 
-                  <p>
-                    <strong>Status:</strong>{' '}
+                            <button
+                              className="admin-reject-btn"
+                              onClick={() =>
+                                updateBusinessStatus(business._id, 'Rejected')
+                              }
+                            >
+                              ✕ Reject
+                            </button>
 
-                    <span className={
-                      business.approvalStatus === 'Approved'
-                        ? 'text-success'
-                        : business.approvalStatus === 'Rejected'
-                        ? 'text-danger'
-                        : 'text-warning'
-                    }>
-                      {business.approvalStatus}
-                    </span>
-                  </p>
-
-                  <div className="d-flex gap-2 flex-wrap">
-
-                    <button
-                      className="btn btn-success"
-                      onClick={() => updateStatus(business._id, 'Approved')}
-                      disabled={business.approvalStatus === 'Approved'}
-                    >
-                      Approve
-                    </button>
-
-                    <button
-                      className="btn btn-danger"
-                      onClick={() => updateStatus(business._id, 'Rejected')}
-                      disabled={business.approvalStatus === 'Rejected'}
-                    >
-                      Reject
-                    </button>
-
-                    <button
-                      className="btn btn-secondary"
-                      onClick={() => updateStatus(business._id, 'Pending')}
-                      disabled={business.approvalStatus === 'Pending'}
-                    >
-                      Reset
-                    </button>
-
-                  </div>
-
+                            <button
+                              className="admin-pending-btn"
+                              onClick={() =>
+                                updateBusinessStatus(business._id, 'Pending')
+                              }
+                            >
+                              ↻ Reset Pending
+                            </button>
+                          </div>
+                        </div>
+                      </article>
+                    ))
+                  )}
                 </div>
-              </div>
-            ))}
+              )}
 
-          </div>
-        )}
+              {activeTab === 'products' && (
+                <div className="admin-record-list">
+                  {filteredProducts.length === 0 ? (
+                    <div className="admin-empty">
+                      <span>◇</span>
+                      <h3>No products found</h3>
+                      <p>Products added by entrepreneurs will appear here.</p>
+                    </div>
+                  ) : (
+                    filteredProducts.map((product) => (
+                      <article className="admin-record-card" key={product._id}>
+                        <div className="admin-record-icon product-icon">◇</div>
+                        <div className="admin-record-content">
+                          <div className="admin-record-title-row">
+                            <h3>{product.name || 'Unnamed Product'}</h3>
+                            <strong className="admin-product-price">
+                              ₹{product.price ?? 0}
+                            </strong>
+                          </div>
 
-      </div>
+                          <p className="admin-record-owner">
+                            Added by: {getOwnerName(product)}
+                          </p>
 
-      {/* PRODUCT MANAGEMENT */}
-      <div className="card p-4 shadow-sm mt-4">
+                          <div className="admin-record-meta">
+                            <span>▣ {product.category || 'Other'}</span>
+                          </div>
 
-        <h4>Manage Products</h4>
+                          {product.description && (
+                            <p className="admin-record-description">
+                              {product.description}
+                            </p>
+                          )}
 
-        <p>
-          View and manage products added by entrepreneurs.
-        </p>
-
-        {productLoading ? (
-          <p>Loading products...</p>
-        ) : products.length === 0 ? (
-          <p>No products available.</p>
-        ) : (
-          <div className="row g-4 mt-2">
-
-            {products.map((product) => (
-              <div className="col-md-6 col-lg-4" key={product._id}>
-
-                <div className="card p-3 shadow-sm h-100">
-
-                  <h5>{product.name}</h5>
-
-                  <p>
-                    <strong>Owner:</strong>{' '}
-                    {product.owner?.fullName || 'Not available'}
-                  </p>
-
-                  <p>
-                    <strong>Email:</strong>{' '}
-                    {product.owner?.email || 'Not available'}
-                  </p>
-
-                  <p>
-                    <strong>Category:</strong> {product.category}
-                  </p>
-
-                  <h5 className="text-success">
-                    Price: ₹{product.price}
-                  </h5>
-
-                  <p>{product.description}</p>
-
-                  <button
-                    className="btn btn-danger mt-auto"
-                    onClick={() => deleteProduct(product._id)}
-                  >
-                    Delete Product
-                  </button>
-
+                          <div className="admin-record-actions">
+                            <button
+                              className="admin-delete-btn"
+                              onClick={() => deleteProduct(product._id)}
+                            >
+                              ♲ Delete Product
+                            </button>
+                          </div>
+                        </div>
+                      </article>
+                    ))
+                  )}
                 </div>
-              </div>
-            ))}
+              )}
 
-          </div>
-        )}
+              {activeTab === 'users' && (
+                <div className="admin-record-list">
+                  {filteredUsers.length === 0 ? (
+                    <div className="admin-empty">
+                      <span>♙</span>
+                      <h3>No users found</h3>
+                      <p>Try changing your search or role filter.</p>
+                    </div>
+                  ) : (
+                    filteredUsers.map((user) => (
+                      <article className="admin-record-card" key={user._id}>
+                        <div className="admin-record-icon user-icon">♙</div>
+                        <div className="admin-record-content">
+                          <div className="admin-record-title-row">
+                            <h3>{user.fullName || 'Unnamed User'}</h3>
+                            <span className="admin-user-role">
+                              {user.role || 'user'}
+                            </span>
+                          </div>
 
-      </div>
+                          <div className="admin-record-meta">
+                            <span>✉ {user.email || 'No email'}</span>
+                            <span>☎ {user.phone || 'No phone'}</span>
+                          </div>
 
-      <Link to="/" className="btn btn-outline-success mt-4">
-        Back to Home
-      </Link>
+                          <div className="admin-record-actions">
+                            {user.role !== 'admin' && (
+                              <button
+                                className="admin-delete-btn"
+                                onClick={() => deleteUser(user._id)}
+                              >
+                                ♲ Delete User
+                              </button>
+                            )}
+                          </div>
+                        </div>
+                      </article>
+                    ))
+                  )}
+                </div>
+              )}
+            </>
+          )}
+        </section>
 
+        <div className="admin-bottom-note">
+          <span>♡</span>
+          <p>
+            Empowering women entrepreneurs, one business at a time.
+          </p>
+        </div>
+      </main>
+
+      <footer className="admin-footer">
+        © 2026 Aatmanirbhar Nari · Admin Dashboard
+      </footer>
     </div>
   );
 }

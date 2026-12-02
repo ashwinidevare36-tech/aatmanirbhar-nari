@@ -57,7 +57,6 @@ function BusinessProfile() {
             availability: data[0].availability || ''
           });
         }
-
       } catch (error) {
         setMessage('Backend connection failed.');
       }
@@ -108,7 +107,6 @@ function BusinessProfile() {
       }
 
       setMessage('Business Profile Saved Successfully!');
-
     } catch (error) {
       setMessage(error.message);
     } finally {
@@ -117,23 +115,37 @@ function BusinessProfile() {
   };
 
   return (
-    <div className="container py-5">
+    <div className="container py-5 business-profile-page">
 
-      <h2 className="text-center mb-2">
-        Create Your Business Profile
-      </h2>
+      <div className="text-center mb-4">
+        <span className="business-profile-tag">
+          YOUR BUSINESS JOURNEY
+        </span>
 
-      <p className="text-center mb-4">
-        Share your home business with customers.
-      </p>
+        <h2 className="mt-2">
+          Create Your Business Profile
+        </h2>
+
+        <p>
+          Share your home business with customers and grow your reach.
+        </p>
+      </div>
 
       {message && (
-        <div className="alert alert-info">
+        <div className="alert alert-info business-profile-message">
           {message}
         </div>
       )}
 
-      <form className="card p-4 shadow" onSubmit={handleSubmit}>
+      <form
+        className="card p-4 shadow business-profile-form"
+        onSubmit={handleSubmit}
+      >
+
+        <div className="business-form-heading">
+          <h4>Business Information</h4>
+          <p>Tell customers about your business.</p>
+        </div>
 
         <label className="form-label">Business Name</label>
         <input
@@ -141,6 +153,7 @@ function BusinessProfile() {
           name="businessName"
           value={formData.businessName}
           onChange={handleChange}
+          placeholder="Enter your business name"
           required
         />
 
@@ -150,6 +163,7 @@ function BusinessProfile() {
           name="ownerName"
           value={formData.ownerName}
           onChange={handleChange}
+          placeholder="Enter owner's name"
           required
         />
 
@@ -176,6 +190,7 @@ function BusinessProfile() {
           name="phone"
           value={formData.phone}
           onChange={handleChange}
+          placeholder="Enter mobile number"
           required
         />
 
@@ -185,6 +200,7 @@ function BusinessProfile() {
           name="address"
           value={formData.address}
           onChange={handleChange}
+          placeholder="Enter your business address"
           required
         />
 
@@ -194,6 +210,7 @@ function BusinessProfile() {
           name="description"
           value={formData.description}
           onChange={handleChange}
+          placeholder="Describe your business"
           required
         />
 
@@ -203,6 +220,7 @@ function BusinessProfile() {
           name="services"
           value={formData.services}
           onChange={handleChange}
+          placeholder="List your products or services"
           required
         />
 
@@ -222,7 +240,7 @@ function BusinessProfile() {
 
         <button
           type="submit"
-          className="btn btn-success"
+          className="btn business-save-btn"
           disabled={loading}
         >
           {loading ? 'Saving...' : 'Save Business Profile'}

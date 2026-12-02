@@ -25,7 +25,6 @@ ReactDOM.createRoot(document.getElementById('root')).render(
   <React.StrictMode>
     <BrowserRouter>
       <Routes>
-
         <Route path="/" element={<App />} />
 
         <Route path="/login" element={<Login />} />
@@ -42,10 +41,8 @@ ReactDOM.createRoot(document.getElementById('root')).render(
 
         <Route path="/admin-dashboard" element={<AdminDashboard />} />
 
-        {/* Learning Pages */}
         <Route path="/learning" element={<Learning />} />
         <Route path="/learning/:topic" element={<LearningDetails />} />
-
       </Routes>
     </BrowserRouter>
   </React.StrictMode>

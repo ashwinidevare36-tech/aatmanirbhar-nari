@@ -99,7 +99,11 @@ function MyProducts() {
         throw new Error(data.message || 'Unable to save product');
       }
 
-      alert(isEditing ? 'Product Updated Successfully!' : 'Product Added Successfully!');
+      alert(
+        isEditing
+          ? 'Product Updated Successfully!'
+          : 'Product Added Successfully!'
+      );
 
       resetForm();
       await fetchProducts();
@@ -110,6 +114,7 @@ function MyProducts() {
 
   const handleEdit = (product) => {
     setEditingId(product._id);
+
     setFormData({
       name: product.name,
       category: product.category,
@@ -148,115 +153,188 @@ function MyProducts() {
   };
 
   return (
-    <div className="container py-5">
-      <h2>My Products & Services</h2>
-      <p>Add and manage your business products or services.</p>
+    <div className="container py-5 my-products-page">
 
-      <form className="card p-4 shadow mb-4" onSubmit={handleSubmit}>
-        <h4 className="mb-3">
-          {editingId ? 'Edit Product / Service' : 'Add New Product / Service'}
-        </h4>
+      <div className="my-products-header">
+        <span className="products-tag">GROW YOUR BUSINESS</span>
+        <h2>My Products & Services</h2>
+        <p>
+          Showcase your products and services to customers.
+          Manage your business offerings in one place.
+        </p>
+      </div>
 
-        <label className="form-label">Product / Service Name</label>
-        <input
-          className="form-control mb-3"
-          name="name"
-          value={formData.name}
-          onChange={handleChange}
-          required
-        />
+      <form
+        className="card p-4 shadow my-products-form"
+        onSubmit={handleSubmit}
+      >
+        <div className="products-form-heading">
+          <div>
+            <h4>
+              {editingId
+                ? 'Edit Product / Service'
+                : 'Add New Product / Service'}
+            </h4>
+            <p>Enter the details of your product or service below.</p>
+          </div>
+          <span className="products-form-icon">✦</span>
+        </div>
 
-        <label className="form-label">Category</label>
-        <select
-          className="form-select mb-3"
-          name="category"
-          value={formData.category}
-          onChange={handleChange}
-          required
-        >
-          <option value="">Select Category</option>
-          <option value="Food">Food / Tiffin</option>
-          <option value="Tailoring">Tailoring</option>
-          <option value="Beauty">Beauty Services</option>
-          <option value="Handicrafts">Handicrafts</option>
-          <option value="Other">Other</option>
-        </select>
+        <div className="row g-3">
 
-        <label className="form-label">Price (₹)</label>
-        <input
-          className="form-control mb-3"
-          type="number"
-          min="0"
-          name="price"
-          value={formData.price}
-          onChange={handleChange}
-          required
-        />
+          <div className="col-md-6">
+            <label className="form-label">Product / Service Name</label>
+            <input
+              className="form-control"
+              name="name"
+              value={formData.name}
+              onChange={handleChange}
+              placeholder="Enter product name"
+              required
+            />
+          </div>
 
-        <label className="form-label">Description</label>
-        <textarea
-          className="form-control mb-3"
-          name="description"
-          value={formData.description}
-          onChange={handleChange}
-          required
-        />
+          <div className="col-md-6">
+            <label className="form-label">Category</label>
+            <select
+              className="form-select"
+              name="category"
+              value={formData.category}
+              onChange={handleChange}
+              required
+            >
+              <option value="">Select Category</option>
+              <option value="Food">Food / Tiffin</option>
+              <option value="Tailoring">Tailoring</option>
+              <option value="Beauty">Beauty Services</option>
+              <option value="Handicrafts">Handicrafts</option>
+              <option value="Other">Other</option>
+            </select>
+          </div>
 
-        <button className="btn btn-success" type="submit">
-          {editingId ? 'Update Product' : 'Add Product'}
-        </button>
+          <div className="col-md-6">
+            <label className="form-label">Price (₹)</label>
+            <input
+              className="form-control"
+              type="number"
+              min="0"
+              name="price"
+              value={formData.price}
+              onChange={handleChange}
+              placeholder="Enter price"
+              required
+            />
+          </div>
 
-        {editingId && (
-          <button
-            type="button"
-            className="btn btn-secondary mt-2"
-            onClick={resetForm}
-          >
-            Cancel Edit
+          <div className="col-12">
+            <label className="form-label">Description</label>
+            <textarea
+              className="form-control"
+              name="description"
+              value={formData.description}
+              onChange={handleChange}
+              placeholder="Describe your product or service..."
+              rows="4"
+              required
+            />
+          </div>
+
+        </div>
+
+        <div className="products-form-actions">
+          <button className="btn products-submit-btn" type="submit">
+            {editingId ? 'Update Product' : '+ Add Product'}
           </button>
-        )}
+
+          {editingId && (
+            <button
+              type="button"
+              className="btn products-cancel-btn"
+              onClick={resetForm}
+            >
+              Cancel Edit
+            </button>
+          )}
+        </div>
       </form>
 
-      <h4>My Added Products</h4>
+      <div className="added-products-section">
+        <div className="added-products-heading">
+          <div>
+            <h3>My Added Products</h3>
+            <p>All your listed products and services.</p>
+          </div>
 
-      {loading ? (
-        <p>Loading products...</p>
-      ) : message ? (
-        <div className="alert alert-danger">{message}</div>
-      ) : products.length === 0 ? (
-        <p>No products added yet.</p>
-      ) : (
-        <div className="row g-3">
-          {products.map((product) => (
-            <div className="col-md-4" key={product._id}>
-              <div className="card p-3 h-100">
-                <h5>{product.name}</h5>
-                <p>Category: {product.category}</p>
-                <h6>Price: ₹{product.price}</h6>
-                <p>{product.description}</p>
-
-                <button
-                  className="btn btn-warning mb-2"
-                  onClick={() => handleEdit(product)}
-                >
-                  Edit
-                </button>
-
-                <button
-                  className="btn btn-danger"
-                  onClick={() => handleDelete(product._id)}
-                >
-                  Delete
-                </button>
-              </div>
-            </div>
-          ))}
+          <span className="products-count">
+            {products.length} Items
+          </span>
         </div>
-      )}
 
-      <Link to="/dashboard" className="btn btn-outline-success mt-4">
-        Back to Dashboard
-      </Link>
+        {loading ? (
+          <p className="products-status">Loading products...</p>
+        ) : message ? (
+          <div className="alert alert-danger">{message}</div>
+        ) : products.length === 0 ? (
+          <div className="products-empty">
+            <div className="empty-product-icon">✦</div>
+            <h4>No Products Added Yet</h4>
+            <p>
+              Start showcasing your products and services
+              by adding your first item above.
+            </p>
+          </div>
+        ) : (
+          <div className="row g-4">
+            {products.map((product) => (
+              <div className="col-md-6 col-lg-4" key={product._id}>
+                <div className="card product-item-card h-100">
+
+                  <div className="product-card-top">
+                    <span className="product-category">
+                      {product.category}
+                    </span>
+                    <span className="product-star">✦</span>
+                  </div>
+
+                  <div className="product-card-body">
+                    <h5>{product.name}</h5>
+
+                    <h4 className="product-price">
+                      ₹{product.price}
+                    </h4>
+
+                    <p>{product.description}</p>
+                  </div>
+
+                  <div className="product-card-actions">
+                    <button
+                      className="btn product-edit-btn"
+                      onClick={() => handleEdit(product)}
+                    >
+                      Edit
+                    </button>
+
+                    <button
+                      className="btn product-delete-btn"
+                      onClick={() => handleDelete(product._id)}
+                    >
+                      Delete
+                    </button>
+                  </div>
+
+                </div>
+              </div>
+            ))}
+          </div>
+        )}
+      </div>
+
+      <div className="products-back-link">
+        <Link to="/dashboard" className="btn products-back-btn">
+          ← Back to Dashboard
+        </Link>
+      </div>
+
     </div>
   );
 }

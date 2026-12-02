@@ -95,106 +95,166 @@ function Inquiries() {
   };
 
   return (
-    <div className="container py-5">
+    <div className="inquiries-page">
 
-      <h2>Customer Inquiries</h2>
-      <p>Manage customer questions and service requests.</p>
+      <section className="inquiries-hero">
+        <span className="inquiries-tag">YOUR BUSINESS CONNECTIONS</span>
+        <h1>Customer Inquiries</h1>
+        <p>
+          Connect with customers, answer their questions
+          and build lasting business relationships.
+        </p>
+      </section>
 
-      {loading ? (
-        <p>Loading inquiries...</p>
-      ) : message ? (
-        <div className="alert alert-danger">{message}</div>
-      ) : inquiries.length === 0 ? (
-        <div className="card p-4 mt-4">
-          <h5>No Inquiries Yet</h5>
-          <p>Customer inquiries will appear here.</p>
+      <main className="container inquiries-main">
+
+        <div className="inquiries-heading">
+          <div>
+            <h3>Manage Your Inquiries</h3>
+            <p>View customer requests and send your replies.</p>
+          </div>
+
+          <span className="inquiries-count">
+            {inquiries.length} Inquiries
+          </span>
         </div>
-      ) : (
-        <div className="row g-3 mt-2">
-          {inquiries.map((item) => (
-            <div className="col-md-6" key={item._id}>
-              <div className="card p-4 h-100">
 
-                <h5>{item.customerName}</h5>
+        {loading ? (
+          <div className="inquiries-empty">
+            <h5>Loading inquiries...</h5>
+          </div>
+        ) : message ? (
+          <div className="alert alert-danger">{message}</div>
+        ) : inquiries.length === 0 ? (
+          <div className="inquiries-empty">
+            <div className="inquiries-empty-icon">✉</div>
+            <h5>No Inquiries Yet</h5>
+            <p>
+              Customer inquiries will appear here when
+              someone contacts your business.
+            </p>
+          </div>
+        ) : (
+          <div className="row g-4 mt-2">
+            {inquiries.map((item) => (
+              <div className="col-md-6" key={item._id}>
+                <div className="card inquiry-card h-100">
 
-                <p>
-                  <strong>Business:</strong>{' '}
-                  {item.business?.businessName || 'Business'}
-                </p>
+                  <div className="inquiry-card-header">
+                    <div>
+                      <span className="inquiry-label">CUSTOMER</span>
+                      <h5>{item.customerName}</h5>
+                    </div>
 
-                <p><strong>Email:</strong> {item.email}</p>
-                <p><strong>Phone:</strong> {item.phone}</p>
-                <p><strong>Message:</strong> {item.message}</p>
+                    <span className={
+                      `inquiry-status ${
+                        item.status === 'Responded'
+                          ? 'status-responded'
+                          : item.status === 'Closed'
+                          ? 'status-closed'
+                          : 'status-pending'
+                      }`
+                    }>
+                      {item.status || 'Pending'}
+                    </span>
+                  </div>
 
-                <p>
-                  <strong>Status:</strong> {item.status || 'Pending'}
-                </p>
+                  <div className="inquiry-details">
 
-                {item.reply ? (
-                  <p>
-                    <strong>Your Reply:</strong> {item.reply}
-                  </p>
-                ) : (
-                  <>
-                    {activeReplyId === item._id ? (
-                      <>
-                        <label className="form-label">
-                          Write Your Reply
-                        </label>
+                    <p>
+                      <strong>Business:</strong>{' '}
+                      {item.business?.businessName || 'Business'}
+                    </p>
 
-                        <textarea
-                          className="form-control mb-3"
-                          rows="4"
-                          placeholder="Enter your reply..."
-                          value={replyText}
-                          onChange={(e) => setReplyText(e.target.value)}
-                        />
+                    <p>
+                      <strong>Email:</strong> {item.email}
+                    </p>
 
+                    <p>
+                      <strong>Phone:</strong> {item.phone}
+                    </p>
+
+                    <div className="inquiry-message-box">
+                      <strong>Customer Message</strong>
+                      <p>{item.message}</p>
+                    </div>
+
+                  </div>
+
+                  {item.reply ? (
+                    <div className="inquiry-reply-box">
+                      <strong>✦ Your Reply</strong>
+                      <p>{item.reply}</p>
+                    </div>
+                  ) : (
+                    <div className="inquiry-reply-area">
+
+                      {activeReplyId === item._id ? (
+                        <>
+                          <label className="form-label">
+                            Write Your Reply
+                          </label>
+
+                          <textarea
+                            className="form-control mb-3"
+                            rows="4"
+                            placeholder="Enter your reply..."
+                            value={replyText}
+                            onChange={(e) => setReplyText(e.target.value)}
+                          />
+
+                          <div className="inquiry-actions">
+                            <button
+                              type="button"
+                              className="btn inquiry-send-btn"
+                              disabled={sending}
+                              onClick={() => sendReply(item._id)}
+                            >
+                              {sending ? 'Sending...' : 'Send Reply'}
+                            </button>
+
+                            <button
+                              type="button"
+                              className="btn inquiry-cancel-btn"
+                              disabled={sending}
+                              onClick={() => {
+                                setActiveReplyId(null);
+                                setReplyText('');
+                              }}
+                            >
+                              Cancel
+                            </button>
+                          </div>
+                        </>
+                      ) : (
                         <button
                           type="button"
-                          className="btn btn-success"
-                          disabled={sending}
-                          onClick={() => sendReply(item._id)}
-                        >
-                          {sending ? 'Sending...' : 'Send Reply'}
-                        </button>
-
-                        <button
-                          type="button"
-                          className="btn btn-secondary mt-2"
+                          className="btn inquiry-send-btn w-100"
                           onClick={() => {
-                            setActiveReplyId(null);
+                            setActiveReplyId(item._id);
                             setReplyText('');
                           }}
                         >
-                          Cancel
+                          Reply to Customer →
                         </button>
-                      </>
-                    ) : (
-                      <button
-                        type="button"
-                        className="btn btn-success"
-                        onClick={() => {
-                          setActiveReplyId(item._id);
-                          setReplyText('');
-                        }}
-                      >
-                        Reply to Customer
-                      </button>
-                    )}
-                  </>
-                )}
+                      )}
 
+                    </div>
+                  )}
+
+                </div>
               </div>
-            </div>
-          ))}
+            ))}
+          </div>
+        )}
+
+        <div className="inquiries-back">
+          <Link to="/dashboard" className="inquiries-back-btn">
+            ← Back to Dashboard
+          </Link>
         </div>
-      )}
 
-      <Link to="/dashboard" className="btn btn-outline-success mt-4">
-        Back to Dashboard
-      </Link>
-
+      </main>
     </div>
   );
 }

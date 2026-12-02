@@ -6,23 +6,31 @@ function App() {
   const categories = [
     {
       name: 'Tiffin Services',
-      desc: 'Fresh homemade food, delicious meals and snacks.',
-      image: 'https://images.unsplash.com/photo-1546069901-ba9599a7e63c?auto=format&fit=crop&w=700&q=85'
+      category: 'Tiffin Service',
+      image: '/images/Tifin service.png',
+      icon: '🍱',
+      desc: 'Fresh homemade food, delicious meals and snacks.'
     },
     {
       name: 'Tailoring',
-      desc: 'Beautiful stitching, clothing and fashion designs.',
-      image: 'https://images.unsplash.com/photo-1590736969955-71cc94901144?auto=format&fit=crop&w=700&q=85'
+      category: 'Tailoring',
+      image: '/images/tailoring.png',
+      icon: '🧵',
+      desc: 'Beautiful stitching, clothing and fashion designs.'
     },
     {
       name: 'Beauty Services',
-      desc: 'Professional beauty, makeup and personal care.',
-      image: 'https://images.unsplash.com/photo-1560066984-138dadb4c035?auto=format&fit=crop&w=700&q=85'
+      category: 'Beauty Services',
+      image: '/images/beautyservices.png',
+      icon: '💄',
+      desc: 'Professional beauty, makeup and personal care.'
     },
     {
       name: 'Handicrafts',
-      desc: 'Unique handmade gifts and creative products.',
-      image: 'https://images.unsplash.com/photo-1452860606245-08befc0ff44b?auto=format&fit=crop&w=700&q=85'
+      category: 'Handicrafts',
+      image: '/images/handicrafts.png',
+      icon: '🎨',
+      desc: 'Unique handmade gifts and creative products.'
     }
   ];
 
@@ -54,7 +62,7 @@ function App() {
         </div>
       </nav>
 
-      {/* HERO SECTION */}
+      {/* HERO */}
       <section className="hero" id="home">
         <div className="container">
           <div className="row align-items-center">
@@ -80,9 +88,12 @@ function App() {
                   Start Your Business →
                 </Link>
 
-                <a href="#categories" className="btn btn-outline-dark btn-lg rounded-pill mb-2">
-                  Explore Businesses
-                </a>
+                <Link
+                  to="/customer-dashboard"
+                  className="btn btn-outline-dark btn-lg rounded-pill mb-2"
+                >
+                  Explore All Businesses →
+                </Link>
               </div>
 
               <div className="hero-points mt-4">
@@ -113,16 +124,11 @@ function App() {
 
       {/* BUSINESS CATEGORIES */}
       <section className="container py-5" id="categories">
-
         <div className="text-center mb-5">
           <span className="welcome">EXPLORE OPPORTUNITIES</span>
-
-          <h2 className="section-title">
-            Discover Business Categories
-          </h2>
-
+          <h2 className="section-title">Discover Business Categories</h2>
           <p>
-            Explore amazing products and services offered by talented women entrepreneurs.
+            Choose what you need and discover businesses run by talented women.
           </p>
         </div>
 
@@ -136,17 +142,19 @@ function App() {
                     src={item.image}
                     alt={item.name}
                     className="category-image"
-                    loading="lazy"
                   />
                 </div>
 
                 <div className="category-card-content text-center">
-                  <h5>{item.name}</h5>
+                  <h5>{item.icon} {item.name}</h5>
                   <p>{item.desc}</p>
 
-                  <a href="#businesses" className="category-link">
-                    Explore Businesses →
-                  </a>
+                  <Link
+                    to={`/customer-dashboard?category=${encodeURIComponent(item.category)}`}
+                    className="category-link"
+                  >
+                    Explore {item.name} →
+                  </Link>
                 </div>
 
               </div>
@@ -155,17 +163,14 @@ function App() {
         </div>
       </section>
 
-      {/* ABOUT SECTION */}
+      {/* ABOUT */}
       <section className="why-section py-5" id="about">
         <div className="container">
-
           <div className="text-center mb-5">
             <span className="welcome">OUR MISSION</span>
-
             <h2 className="section-title">
               Empowering Women, Building Futures
             </h2>
-
             <p className="mission-text mx-auto">
               We help women turn their skills into successful home-based
               businesses through digital visibility, business guidance,
@@ -174,7 +179,6 @@ function App() {
           </div>
 
           <div className="row g-4">
-
             <div className="col-md-4">
               <div className="mission-card">
                 <div className="mission-icon">💡</div>
@@ -191,8 +195,8 @@ function App() {
                 <div className="mission-icon">🌐</div>
                 <h5>Connect</h5>
                 <p>
-                  Discover local customers and showcase your
-                  products and services.
+                  Discover local customers and showcase your products
+                  and services.
                 </p>
               </div>
             </div>
@@ -202,17 +206,15 @@ function App() {
                 <div className="mission-icon">🚀</div>
                 <h5>Grow</h5>
                 <p>
-                  Promote your business, improve your skills
-                  and grow confidently.
+                  Promote your business, improve your skills and grow confidently.
                 </p>
               </div>
             </div>
-
           </div>
         </div>
       </section>
 
-      {/* LEARNING SECTION */}
+      {/* LEARNING */}
       <section className="learning-home-section py-5">
         <div className="container">
           <div className="row align-items-center g-4">
@@ -228,15 +230,13 @@ function App() {
 
             <div className="col-lg-6 learning-content">
               <span className="welcome">LEARN AND GROW</span>
-
               <h2 className="section-title">
                 Learning & Business Guidance
               </h2>
 
               <p>
-                Get useful guidance about starting a business,
-                registration, pricing, cost estimation, digital
-                marketing and business growth.
+                Get useful guidance about starting a business, registration,
+                pricing, cost estimation, digital marketing and business growth.
               </p>
 
               <ul className="learning-list">
@@ -259,30 +259,23 @@ function App() {
         </div>
       </section>
 
-      {/* JOIN SECTION */}
+      {/* JOIN */}
       <section className="join-section container text-center py-5" id="register">
-
         <span className="welcome">YOUR JOURNEY STARTS HERE</span>
-
-        <h2 className="section-title">
-          Ready to Start Your Journey?
-        </h2>
-
+        <h2 className="section-title">Ready to Start Your Journey?</h2>
         <p>
-          Join our community and take the first step towards
-          becoming an independent woman entrepreneur.
+          Join our community and take the first step towards becoming
+          an independent woman entrepreneur.
         </p>
 
         <Link to="/register" className="btn btn-danger btn-lg rounded-pill px-5">
           Join Aatmanirbhar Nari ❤️
         </Link>
-
       </section>
 
       {/* FOOTER */}
       <footer className="footer text-center">
         <h4>🌸 Aatmanirbhar Nari</h4>
-
         <p>Empowering Women Through Entrepreneurship</p>
 
         <div className="footer-links">
@@ -293,9 +286,7 @@ function App() {
           <Link to="/login">Login</Link>
         </div>
 
-        <small>
-          © 2026 Aatmanirbhar Nari. All Rights Reserved.
-        </small>
+        <small>© 2026 Aatmanirbhar Nari. All Rights Reserved.</small>
       </footer>
 
     </div>
